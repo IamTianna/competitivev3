@@ -1,0 +1,5170 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AI 驱动的竞品分析 Agent 协作系统</title>
+  <style>
+    :root {
+      --bg: #f6f8fc;
+      --panel: #ffffff;
+      --ink: #172033;
+      --muted: #647084;
+      --line: #dce3ef;
+      --blue: #3157d5;
+      --blue-soft: #e9efff;
+      --purple: #7b4ce3;
+      --purple-soft: #f0eafe;
+      --cyan: #0f91b8;
+      --green: #16845b;
+      --green-soft: #e7f7f0;
+      --amber: #b46b08;
+      --amber-soft: #fff4dd;
+      --rose: #c43d5e;
+      --rose-soft: #ffe8ee;
+      --shadow: 0 18px 42px rgba(31, 42, 68, 0.08);
+      --radius: 8px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--ink);
+      background:
+        linear-gradient(180deg, rgba(49, 87, 213, 0.08), rgba(246, 248, 252, 0) 320px),
+        var(--bg);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      letter-spacing: 0;
+    }
+
+    button, input, textarea, select {
+      font: inherit;
+    }
+
+    button {
+      border: 0;
+      cursor: pointer;
+    }
+
+    .app-shell {
+      min-height: 100vh;
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      padding: 16px clamp(18px, 4vw, 48px);
+      background: rgba(246, 248, 252, 0.9);
+      border-bottom: 1px solid rgba(220, 227, 239, 0.82);
+      backdrop-filter: blur(14px);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 230px;
+    }
+
+    .brand-mark {
+      width: 34px;
+      height: 34px;
+      display: grid;
+      place-items: center;
+      color: white;
+      background: linear-gradient(135deg, var(--blue), var(--purple));
+      border-radius: 8px;
+      font-weight: 800;
+      font-size: 15px;
+      box-shadow: 0 10px 22px rgba(49, 87, 213, 0.22);
+    }
+
+    .brand strong {
+      display: block;
+      font-size: 15px;
+      line-height: 1.2;
+    }
+
+    .brand span {
+      display: block;
+      color: var(--muted);
+      font-size: 12px;
+      margin-top: 2px;
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .workspace-status {
+      display: grid;
+      grid-template-columns: minmax(180px, 1fr) minmax(180px, 1fr);
+      gap: 8px 18px;
+      align-items: center;
+      min-width: 320px;
+      max-width: 560px;
+      color: #344054;
+      font-size: 13px;
+    }
+
+    .workspace-status b {
+      color: var(--ink);
+    }
+
+    .run-indicator {
+      grid-column: 1 / -1;
+      height: 8px;
+      overflow: hidden;
+      border-radius: 999px;
+      background: #e8edf6;
+    }
+
+    .run-indicator-fill {
+      width: var(--run-progress, 0%);
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--blue), var(--purple));
+      transition: width 260ms ease;
+    }
+
+    .nav-pill {
+      height: 36px;
+      padding: 0 14px;
+      border-radius: 999px;
+      color: #344054;
+      background: #fff;
+      border: 1px solid var(--line);
+      box-shadow: 0 8px 18px rgba(31, 42, 68, 0.04);
+    }
+
+    .nav-pill.active {
+      color: var(--blue);
+      border-color: rgba(49, 87, 213, 0.38);
+      background: var(--blue-soft);
+    }
+
+    .status-tag {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 26px;
+      padding: 4px 9px;
+      border-radius: 999px;
+      color: #344054;
+      background: #f2f5fa;
+      border: 1px solid #e2e8f2;
+      font-size: 12px;
+      font-weight: 850;
+      white-space: nowrap;
+    }
+
+    .status-tag.running {
+      color: #1e409b;
+      background: var(--blue-soft);
+      border-color: rgba(49, 87, 213, 0.2);
+    }
+
+    .status-tag.done {
+      color: #0f5d41;
+      background: var(--green-soft);
+      border-color: rgba(22, 132, 91, 0.2);
+    }
+
+    .status-tag.waiting {
+      color: #5a6475;
+      background: #f4f7fb;
+    }
+
+    .status-tag.review {
+      color: #7a4b07;
+      background: var(--amber-soft);
+      border-color: rgba(180, 107, 8, 0.18);
+    }
+
+    .status-tag.rework {
+      color: #8a243e;
+      background: var(--rose-soft);
+      border-color: rgba(196, 61, 94, 0.2);
+    }
+
+    main {
+      width: min(1280px, calc(100vw - 36px));
+      margin: 0 auto;
+      padding: 30px 0 48px;
+    }
+
+    .page {
+      display: none;
+      animation: rise 260ms ease both;
+    }
+
+    .page.active {
+      display: block;
+    }
+
+    @keyframes rise {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .hero {
+      display: grid;
+      grid-template-columns: minmax(0, 1.08fr) minmax(320px, 0.92fr);
+      gap: 22px;
+      align-items: stretch;
+      margin-bottom: 24px;
+    }
+
+    .hero-copy {
+      min-height: 330px;
+      padding: clamp(24px, 4vw, 42px);
+      background:
+        linear-gradient(135deg, rgba(49, 87, 213, 0.97), rgba(123, 76, 227, 0.9)),
+        #223a92;
+      color: #fff;
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      position: relative;
+    }
+
+    .hero-copy::after {
+      content: "";
+      position: absolute;
+      inset: auto -80px -92px auto;
+      width: 360px;
+      height: 220px;
+      background:
+        linear-gradient(90deg, rgba(255,255,255,0.18) 0 1px, transparent 1px 44px),
+        linear-gradient(180deg, rgba(255,255,255,0.18) 0 1px, transparent 1px 44px);
+      transform: rotate(-8deg);
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      min-height: 28px;
+      padding: 4px 10px;
+      color: #ebf2ff;
+      background: rgba(255,255,255,0.14);
+      border: 1px solid rgba(255,255,255,0.2);
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    h1, h2, h3, p {
+      margin: 0;
+    }
+
+    h1 {
+      position: relative;
+      z-index: 1;
+      max-width: 850px;
+      margin-top: 24px;
+      font-size: clamp(34px, 5vw, 62px);
+      line-height: 1.05;
+      letter-spacing: 0;
+    }
+
+    .hero-copy p {
+      position: relative;
+      z-index: 1;
+      max-width: 760px;
+      margin-top: 18px;
+      color: rgba(255,255,255,0.82);
+      font-size: 17px;
+      line-height: 1.7;
+    }
+
+    .collab-strip {
+      position: relative;
+      z-index: 1;
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 8px;
+      margin-top: 32px;
+    }
+
+    .collab-step {
+      min-height: 84px;
+      padding: 12px 10px;
+      border: 1px solid rgba(255,255,255,0.2);
+      background: rgba(255,255,255,0.12);
+      border-radius: 8px;
+    }
+
+    .collab-step b {
+      display: block;
+      font-size: 13px;
+      color: #fff;
+    }
+
+    .collab-step span {
+      display: block;
+      margin-top: 6px;
+      color: rgba(255,255,255,0.72);
+      font-size: 12px;
+      line-height: 1.35;
+    }
+
+    .agent-chain {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    .chain-node {
+      position: relative;
+      display: grid;
+      gap: 9px;
+      min-height: 170px;
+      padding: 14px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+      box-shadow: 0 10px 24px rgba(31, 42, 68, 0.05);
+    }
+
+    .chain-node::after {
+      content: "";
+      position: absolute;
+      top: 34px;
+      right: -10px;
+      width: 10px;
+      height: 2px;
+      background: rgba(49, 87, 213, 0.34);
+    }
+
+    .chain-node:last-child::after {
+      display: none;
+    }
+
+    .chain-node.active {
+      border-color: color-mix(in srgb, var(--accent) 42%, #dce3ef);
+      box-shadow: 0 18px 34px rgba(31, 42, 68, 0.11);
+      transform: translateY(-2px);
+    }
+
+    .chain-number {
+      width: 36px;
+      height: 28px;
+      display: grid;
+      place-items: center;
+      color: #fff;
+      background: var(--accent, var(--blue));
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 900;
+    }
+
+    .chain-node h3 {
+      font-size: 15px;
+      line-height: 1.28;
+    }
+
+    .chain-node p {
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.45;
+    }
+
+    .chain-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: auto;
+    }
+
+    .run-message {
+      display: none;
+      margin-top: 14px;
+      padding: 14px 16px;
+      border-radius: 8px;
+      background: var(--blue-soft);
+      border: 1px solid rgba(49, 87, 213, 0.18);
+      color: #1e409b;
+      font-weight: 850;
+    }
+
+    .run-message.visible {
+      display: block;
+    }
+
+    .task-panel, .panel {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+
+    .task-panel {
+      padding: 22px;
+    }
+
+    .panel {
+      padding: 22px;
+      min-width: 0;
+    }
+
+    .section-head {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 18px;
+      margin-bottom: 16px;
+    }
+
+    .section-head h2 {
+      font-size: clamp(22px, 3vw, 30px);
+      line-height: 1.2;
+    }
+
+    .section-head p {
+      max-width: 660px;
+      color: var(--muted);
+      line-height: 1.6;
+      margin-top: 6px;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-top: 16px;
+    }
+
+    .field {
+      display: grid;
+      gap: 7px;
+    }
+
+    .field.full {
+      grid-column: 1 / -1;
+    }
+
+    label {
+      color: #344054;
+      font-size: 13px;
+      font-weight: 750;
+    }
+
+    input, textarea {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 11px 12px;
+      color: var(--ink);
+      background: #fbfcff;
+      outline: none;
+    }
+
+    textarea {
+      min-height: 82px;
+      resize: vertical;
+    }
+
+    input:focus, textarea:focus {
+      border-color: rgba(49, 87, 213, 0.55);
+      box-shadow: 0 0 0 4px rgba(49, 87, 213, 0.1);
+    }
+
+    .button-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+      margin-top: 18px;
+    }
+
+    .btn {
+      min-height: 40px;
+      padding: 0 16px;
+      border-radius: 8px;
+      font-weight: 800;
+      color: var(--ink);
+      border: 1px solid var(--line);
+      background: #fff;
+    }
+
+    .btn.primary {
+      color: #fff;
+      background: linear-gradient(135deg, #3157d5, #5f55d8);
+      border-color: transparent;
+      box-shadow: 0 10px 18px rgba(49, 87, 213, 0.16);
+    }
+
+    .btn.subtle {
+      color: var(--blue);
+      background: var(--blue-soft);
+      border-color: rgba(49, 87, 213, 0.18);
+    }
+
+    .workspace-header {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(280px, 0.38fr);
+      gap: 18px;
+      margin-bottom: 18px;
+    }
+
+    .breadcrumb {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 14px;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 760;
+    }
+
+    .breadcrumb button {
+      color: var(--blue);
+      background: transparent;
+      padding: 0;
+      font-weight: 850;
+    }
+
+    .workspace-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(330px, 0.46fr);
+      gap: 18px;
+      align-items: start;
+    }
+
+    .content-stack {
+      display: grid;
+      gap: 18px;
+      min-width: 0;
+    }
+
+    .side-stack {
+      display: grid;
+      gap: 18px;
+      min-width: 0;
+      position: sticky;
+      top: 86px;
+    }
+
+    .panel h2 {
+      font-size: 22px;
+      line-height: 1.2;
+    }
+
+    .panel .explain {
+      margin-top: 8px;
+      color: var(--muted);
+      line-height: 1.58;
+    }
+
+    .subgrid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 16px;
+    }
+
+    .mini-card {
+      padding: 15px;
+      border: 1px solid var(--line);
+      background: #fbfcff;
+      border-radius: 8px;
+    }
+
+    .mini-card b {
+      display: block;
+      font-size: 15px;
+      line-height: 1.35;
+    }
+
+    .mini-card span, .mini-card p {
+      display: block;
+      margin-top: 7px;
+      color: var(--muted);
+      line-height: 1.52;
+      font-size: 13px;
+    }
+
+    .phase-strip {
+      border-left: 6px solid var(--accent, var(--blue));
+    }
+
+    .phase-strip h2 {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      font-size: 24px;
+    }
+
+    .phase-strip h2 span {
+      color: var(--muted);
+      font-size: 16px;
+      font-weight: 780;
+    }
+
+    .phase-strip dl {
+      display: grid;
+      grid-template-columns: 120px minmax(0, 1fr);
+      gap: 10px 14px;
+      margin: 16px 0 0;
+    }
+
+    .phase-strip dt {
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 850;
+    }
+
+    .phase-strip dd {
+      margin: 0;
+      color: #344054;
+      line-height: 1.55;
+      font-weight: 650;
+    }
+
+    .metric-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    .metric-card {
+      min-height: 96px;
+      padding: 14px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fbfcff;
+      text-align: left;
+      transition: border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
+    }
+
+    button.metric-card {
+      width: 100%;
+      color: inherit;
+      cursor: pointer;
+    }
+
+    .metric-card:hover,
+    .metric-card:focus-visible {
+      border-color: color-mix(in srgb, var(--accent, var(--blue)) 44%, var(--line));
+      box-shadow: 0 12px 24px rgba(31, 42, 68, 0.08);
+      transform: translateY(-2px);
+      outline: none;
+    }
+
+    .metric-card:active {
+      transform: translateY(0);
+    }
+
+    .metric-card b {
+      display: block;
+      color: var(--accent, var(--blue));
+      font-size: 26px;
+      line-height: 1.05;
+    }
+
+    .metric-card span {
+      display: block;
+      margin-top: 8px;
+      color: #344054;
+      font-size: 13px;
+      font-weight: 800;
+      line-height: 1.35;
+    }
+
+    .metric-card small {
+      display: block;
+      margin-top: 6px;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.35;
+    }
+
+    .capability-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 16px;
+    }
+
+    .capability-tags .tag {
+      border-color: color-mix(in srgb, var(--accent, var(--blue)) 26%, #dce3ef);
+      background: color-mix(in srgb, var(--accent, var(--blue)) 9%, #ffffff);
+      color: #253047;
+    }
+
+    .expert-list {
+      display: grid;
+      gap: 10px;
+      margin-top: 14px;
+      padding: 0;
+      list-style: none;
+    }
+
+    .expert-list li {
+      padding: 12px 13px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: #fbfcff;
+      color: #344054;
+      line-height: 1.48;
+      font-size: 14px;
+    }
+
+    .handoff-quality {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 14px;
+    }
+
+    .handoff-quality-card {
+      padding: 14px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: #fbfcff;
+    }
+
+    .handoff-quality-card b {
+      display: block;
+      color: var(--accent, var(--blue));
+      margin-bottom: 8px;
+    }
+
+    .handoff-quality-card p {
+      margin-top: 8px;
+      color: #465469;
+      font-size: 13px;
+      line-height: 1.55;
+    }
+
+    .risk-card {
+      padding: 16px;
+      border-radius: 8px;
+      border: 1px solid rgba(180, 107, 8, 0.22);
+      background: var(--amber-soft);
+      color: #6f4308;
+    }
+
+    .risk-card.rose {
+      border-color: rgba(196, 61, 94, 0.22);
+      background: var(--rose-soft);
+      color: #8a243e;
+    }
+
+    .risk-card.green {
+      border-color: rgba(22, 132, 91, 0.22);
+      background: var(--green-soft);
+      color: #0f5d41;
+    }
+
+    .risk-card b {
+      display: block;
+      margin-bottom: 7px;
+    }
+
+    .risk-card p {
+      color: inherit;
+      line-height: 1.55;
+      font-size: 14px;
+    }
+
+    .action-panel {
+      display: grid;
+      gap: 14px;
+    }
+
+    .action-panel .button-row {
+      margin-top: 0;
+    }
+
+    .text-button {
+      color: var(--blue);
+      background: transparent;
+      border: 0;
+      min-height: 34px;
+      padding: 0 4px;
+      font-weight: 820;
+    }
+
+    .details-panel {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+      box-shadow: 0 10px 24px rgba(31, 42, 68, 0.04);
+      overflow: hidden;
+    }
+
+    .details-panel summary {
+      padding: 16px 18px;
+      color: #3157d5;
+      cursor: pointer;
+      font-weight: 850;
+      list-style: none;
+    }
+
+    .details-panel summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .details-panel-content {
+      display: grid;
+      gap: 16px;
+      padding: 0 18px 18px;
+    }
+
+    .feedback-panel {
+      display: grid;
+      gap: 12px;
+    }
+
+    .feedback-panel select {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 10px 12px;
+      color: var(--ink);
+      background: #fbfcff;
+    }
+
+    .feedback-status {
+      min-height: 22px;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.45;
+    }
+
+    .exception-card {
+      padding: 16px;
+      border-radius: 8px;
+      border: 1px solid rgba(196, 61, 94, 0.2);
+      background: #fff8fa;
+    }
+
+    .exception-card b {
+      display: block;
+      color: #8a243e;
+      margin-bottom: 8px;
+    }
+
+    .exception-card dl {
+      display: grid;
+      gap: 8px;
+      margin: 0;
+      color: #4b5568;
+      font-size: 13px;
+      line-height: 1.48;
+    }
+
+    .exception-card dt {
+      font-weight: 850;
+      color: #344054;
+    }
+
+    .exception-card dd {
+      margin: 2px 0 0;
+    }
+
+    .material-list,
+    .handoff-list {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    .material-item,
+    .handoff-item {
+      padding: 13px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: #fbfcff;
+      color: #344054;
+      font-size: 13px;
+      line-height: 1.45;
+    }
+
+    .handoff-item {
+      border-color: rgba(49, 87, 213, 0.16);
+      background: var(--blue-soft);
+    }
+
+    .process-line {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    .process-step {
+      position: relative;
+      min-height: 112px;
+      padding: 14px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: #fff;
+    }
+
+    .process-step::after {
+      content: "";
+      position: absolute;
+      top: 28px;
+      right: -10px;
+      width: 10px;
+      height: 2px;
+      background: color-mix(in srgb, var(--accent) 36%, #dce3ef);
+    }
+
+    .process-step:last-child::after {
+      display: none;
+    }
+
+    .process-step b {
+      display: block;
+      color: var(--accent, var(--blue));
+      font-size: 13px;
+      margin-bottom: 8px;
+    }
+
+    .process-step span {
+      color: #465469;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .confirm-box {
+      padding: 16px;
+      border-radius: 8px;
+      border: 1px solid rgba(49, 87, 213, 0.18);
+      background: var(--blue-soft);
+    }
+
+    .confirm-box p {
+      color: #1e409b;
+      line-height: 1.55;
+      font-size: 14px;
+    }
+
+    .flow {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    .flow-node {
+      position: relative;
+      padding: 15px;
+      min-height: 110px;
+      border: 1px solid rgba(49, 87, 213, 0.18);
+      background: #fbfcff;
+      border-radius: 8px;
+    }
+
+    .flow-node::after {
+      content: "";
+      position: absolute;
+      top: 50%;
+      right: -10px;
+      width: 10px;
+      height: 2px;
+      background: rgba(49, 87, 213, 0.35);
+    }
+
+    .flow-node:last-child::after {
+      display: none;
+    }
+
+    .flow-node b {
+      display: block;
+      color: var(--blue);
+      font-size: 13px;
+      margin-bottom: 8px;
+    }
+
+    .flow-node span {
+      display: block;
+      color: #344054;
+      line-height: 1.45;
+      font-size: 14px;
+    }
+
+    .dimension-list {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    .dimension-card {
+      padding: 14px;
+      min-height: 112px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: linear-gradient(180deg, #fff, #f8fbff);
+    }
+
+    .dimension-card b {
+      display: block;
+      font-size: 15px;
+    }
+
+    .dimension-card span {
+      display: block;
+      margin-top: 8px;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.45;
+    }
+
+    .funnel {
+      margin-top: 18px;
+      display: grid;
+      gap: 10px;
+      place-items: center;
+    }
+
+    .funnel-step {
+      width: var(--w);
+      min-height: 46px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 16px;
+      color: #fff;
+      border-radius: 8px;
+      background: var(--c);
+    }
+
+    .funnel-step span {
+      font-weight: 800;
+    }
+
+    .funnel-step small {
+      color: rgba(255,255,255,0.78);
+    }
+
+    .bar-chart {
+      display: grid;
+      gap: 14px;
+      margin-top: 16px;
+    }
+
+    .bar-row {
+      display: grid;
+      grid-template-columns: 126px minmax(0, 1fr) 44px;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .bar-row span {
+      color: #344054;
+      font-size: 14px;
+    }
+
+    .bar-bg {
+      height: 16px;
+      background: #edf1f7;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .bar {
+      width: var(--value);
+      height: 100%;
+      border-radius: 999px;
+      background: var(--accent, var(--blue));
+    }
+
+    .donut-wrap {
+      display: grid;
+      grid-template-columns: 160px 1fr;
+      gap: 18px;
+      align-items: center;
+      margin-top: 18px;
+    }
+
+    .donut {
+      width: 152px;
+      aspect-ratio: 1;
+      border-radius: 50%;
+      background: conic-gradient(var(--blue) 0 31%, var(--purple) 31% 52%, var(--cyan) 52% 68%, var(--green) 68% 84%, var(--amber) 84% 94%, var(--rose) 94% 100%);
+      position: relative;
+    }
+
+    .donut::after {
+      content: "来源";
+      position: absolute;
+      inset: 32px;
+      display: grid;
+      place-items: center;
+      background: #fff;
+      border-radius: 50%;
+      color: var(--muted);
+      font-weight: 800;
+    }
+
+    .legend {
+      display: grid;
+      gap: 9px;
+    }
+
+    .legend-row {
+      display: grid;
+      grid-template-columns: 14px 1fr auto;
+      align-items: center;
+      gap: 9px;
+      color: #344054;
+      font-size: 13px;
+    }
+
+    .swatch {
+      width: 14px;
+      height: 14px;
+      border-radius: 4px;
+      background: var(--c);
+    }
+
+    .trust-stack {
+      display: grid;
+      gap: 12px;
+      margin-top: 16px;
+    }
+
+    .trust-row {
+      display: grid;
+      grid-template-columns: 112px minmax(0, 1fr) 52px;
+      gap: 10px;
+      align-items: center;
+      color: #344054;
+      font-size: 13px;
+    }
+
+    .trust-track {
+      height: 18px;
+      overflow: hidden;
+      background: #edf1f7;
+      border-radius: 999px;
+    }
+
+    .trust-fill {
+      width: var(--value);
+      height: 100%;
+      border-radius: 999px;
+      background: var(--c);
+    }
+
+    .schema-map {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    .schema-link {
+      min-height: 138px;
+      padding: 14px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: linear-gradient(180deg, #fff, #f8fbff);
+    }
+
+    .schema-link b {
+      display: block;
+      color: var(--blue);
+      font-size: 14px;
+      line-height: 1.35;
+    }
+
+    .schema-link span {
+      display: block;
+      margin-top: 10px;
+      color: #465469;
+      font-size: 13px;
+      line-height: 1.45;
+    }
+
+    .source-cards {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 16px;
+    }
+
+    .source-card {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 15px;
+      background: #fff;
+    }
+
+    .source-card h3 {
+      font-size: 17px;
+    }
+
+    .tag-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-top: 12px;
+    }
+
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      min-height: 26px;
+      padding: 4px 8px;
+      color: #344054;
+      background: #f2f5fa;
+      border: 1px solid #e2e8f2;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 750;
+    }
+
+    .tag.good {
+      color: #0f5d41;
+      background: var(--green-soft);
+      border-color: rgba(22, 132, 91, 0.2);
+    }
+
+    .tag.warn {
+      color: #7a4b07;
+      background: var(--amber-soft);
+      border-color: rgba(180, 107, 8, 0.18);
+    }
+
+    .gap-strip {
+      margin-top: 12px;
+      padding: 10px 12px;
+      color: #7a4b07;
+      background: var(--amber-soft);
+      border: 1px solid rgba(180, 107, 8, 0.16);
+      border-radius: 8px;
+      font-size: 13px;
+      line-height: 1.45;
+    }
+
+    .matrix {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      margin-top: 16px;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+    }
+
+    .matrix th, .matrix td {
+      padding: 12px 10px;
+      text-align: left;
+      border-bottom: 1px solid var(--line);
+      border-right: 1px solid var(--line);
+      vertical-align: top;
+      font-size: 13px;
+      line-height: 1.42;
+    }
+
+    .matrix th {
+      color: #344054;
+      background: #f4f7fb;
+      font-size: 12px;
+      font-weight: 900;
+    }
+
+    .matrix tr:last-child td {
+      border-bottom: 0;
+    }
+
+    .matrix th:last-child, .matrix td:last-child {
+      border-right: 0;
+    }
+
+    .cell-ok, .cell-mid, .cell-miss {
+      text-align: center;
+      font-weight: 900;
+      border-radius: 6px;
+    }
+
+    .cell-ok {
+      color: #0f5d41;
+      background: var(--green-soft);
+    }
+
+    .cell-mid {
+      color: #7a4b07;
+      background: var(--amber-soft);
+    }
+
+    .cell-miss {
+      color: #8a243e;
+      background: var(--rose-soft);
+    }
+
+    .heatmap {
+      display: grid;
+      grid-template-columns: 126px repeat(5, minmax(70px, 1fr));
+      gap: 6px;
+      margin-top: 16px;
+      align-items: stretch;
+    }
+
+    .heat-label, .heat-cell {
+      min-height: 38px;
+      display: grid;
+      place-items: center;
+      padding: 8px;
+      border-radius: 8px;
+      font-size: 12px;
+      text-align: center;
+    }
+
+    .heat-label {
+      color: #344054;
+      background: #f4f7fb;
+      font-weight: 850;
+    }
+
+    .heat-cell {
+      color: #253047;
+      background: color-mix(in srgb, var(--rose) var(--level), #ffffff);
+      border: 1px solid rgba(196, 61, 94, 0.08);
+    }
+
+    .quadrant {
+      position: relative;
+      height: 330px;
+      margin-top: 18px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background:
+        linear-gradient(90deg, transparent calc(50% - 1px), #dce3ef calc(50% - 1px) calc(50% + 1px), transparent calc(50% + 1px)),
+        linear-gradient(180deg, transparent calc(50% - 1px), #dce3ef calc(50% - 1px) calc(50% + 1px), transparent calc(50% + 1px)),
+        #fbfcff;
+      overflow: hidden;
+    }
+
+    .axis-label {
+      position: absolute;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .axis-top { top: 10px; left: 50%; transform: translateX(-50%); }
+    .axis-bottom { bottom: 10px; left: 50%; transform: translateX(-50%); }
+    .axis-left { left: 10px; top: 50%; transform: translateY(-50%); }
+    .axis-right { right: 10px; top: 50%; transform: translateY(-50%); }
+
+    .point {
+      position: absolute;
+      left: var(--x);
+      bottom: var(--y);
+      max-width: 148px;
+      padding: 8px 10px;
+      color: #fff;
+      background: var(--accent);
+      border-radius: 8px;
+      box-shadow: 0 10px 20px rgba(31, 42, 68, 0.12);
+      font-size: 12px;
+      font-weight: 800;
+      transform: translate(-50%, 50%);
+    }
+
+    .group-map {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 16px;
+    }
+
+    .group-box {
+      padding: 15px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fbfcff;
+    }
+
+    .group-box h3 {
+      font-size: 17px;
+    }
+
+    .group-box ul, .report-preview ul {
+      margin: 12px 0 0;
+      padding-left: 18px;
+      color: #465469;
+      line-height: 1.68;
+    }
+
+    .tree {
+      margin-top: 16px;
+      display: grid;
+      gap: 10px;
+    }
+
+    .tree-row {
+      display: grid;
+      grid-template-columns: 150px 1fr;
+      gap: 10px;
+      align-items: start;
+    }
+
+    .tree-node {
+      padding: 11px 12px;
+      border-radius: 8px;
+      background: var(--blue-soft);
+      color: var(--blue);
+      font-weight: 850;
+      border: 1px solid rgba(49, 87, 213, 0.14);
+    }
+
+    .tree-leaves {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .leaf {
+      padding: 9px 10px;
+      border: 1px solid var(--line);
+      background: #fff;
+      border-radius: 8px;
+      color: #344054;
+      font-size: 13px;
+    }
+
+    .evidence-chain {
+      display: grid;
+      gap: 12px;
+      margin-top: 16px;
+    }
+
+    .evidence-row {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      align-items: stretch;
+    }
+
+    .evidence-piece {
+      padding: 12px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: #fbfcff;
+      font-size: 13px;
+      line-height: 1.48;
+    }
+
+    .report-preview {
+      margin-top: 16px;
+      padding: 18px;
+      border: 1px solid var(--line);
+      background: #fbfcff;
+      border-radius: 8px;
+      line-height: 1.7;
+    }
+
+    .report-preview h3 {
+      margin-top: 16px;
+      font-size: 18px;
+    }
+
+    .report-preview h3:first-child {
+      margin-top: 0;
+    }
+
+    .qc-score {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    .score-box {
+      padding: 14px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: #fbfcff;
+    }
+
+    .score-box b {
+      display: block;
+      font-size: 28px;
+      line-height: 1;
+    }
+
+    .score-box span {
+      display: block;
+      margin-top: 8px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .risk-meter {
+      margin-top: 16px;
+    }
+
+    .meter-track {
+      height: 18px;
+      overflow: hidden;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--green) 0 45%, var(--amber) 45% 75%, var(--rose) 75% 100%);
+      position: relative;
+    }
+
+    .meter-pin {
+      position: absolute;
+      left: var(--pos);
+      top: -6px;
+      width: 5px;
+      height: 30px;
+      background: #172033;
+      border-radius: 999px;
+      transform: translateX(-50%);
+    }
+
+    .rollback {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    .rollback-step {
+      min-height: 94px;
+      padding: 13px;
+      border-radius: 8px;
+      background: #fbfcff;
+      border: 1px solid var(--line);
+    }
+
+    .rollback-step.active {
+      border-color: rgba(196, 61, 94, 0.24);
+      background: var(--rose-soft);
+    }
+
+    .rollback-step b {
+      display: block;
+      font-size: 14px;
+    }
+
+    .rollback-step span {
+      display: block;
+      margin-top: 6px;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.4;
+    }
+
+    .final-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 310px;
+      gap: 18px;
+      align-items: start;
+    }
+
+    .trace-grid {
+      display: grid;
+      gap: 12px;
+      margin-top: 16px;
+    }
+
+    .trace-card {
+      padding: 16px;
+      border: 1px solid var(--line);
+      border-left: 5px solid var(--accent, var(--blue));
+      border-radius: 8px;
+      background: #fbfcff;
+    }
+
+    .trace-card h3 {
+      font-size: 17px;
+      line-height: 1.35;
+    }
+
+    .trace-card p {
+      margin-top: 8px;
+      color: #465469;
+      font-size: 14px;
+      line-height: 1.6;
+    }
+
+    .trace-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .final-report {
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: clamp(22px, 4vw, 42px);
+      min-width: 0;
+    }
+
+    .hero > *,
+    .workspace-header > *,
+    .workspace-grid > *,
+    .final-layout > * {
+      min-width: 0;
+    }
+
+    .final-report h1 {
+      margin-top: 0;
+      color: var(--ink);
+      font-size: clamp(30px, 4vw, 46px);
+    }
+
+    .final-report h2 {
+      margin-top: 28px;
+      font-size: 22px;
+      padding-top: 20px;
+      border-top: 1px solid var(--line);
+    }
+
+    .final-report p {
+      margin-top: 10px;
+      color: #465469;
+      line-height: 1.72;
+    }
+
+    .toolbar {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 22px;
+      padding-top: 18px;
+      border-top: 1px solid var(--line);
+    }
+
+    .empty-space {
+      height: 14px;
+    }
+
+    .evidence-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      display: none;
+      background: rgba(17, 24, 39, 0.38);
+    }
+
+    .evidence-overlay.open {
+      display: block;
+    }
+
+    .evidence-drawer {
+      position: fixed;
+      top: 0;
+      right: 0;
+      z-index: 90;
+      display: grid;
+      grid-template-rows: auto 1fr;
+      width: min(720px, 100vw);
+      height: 100vh;
+      background: #fff;
+      border-left: 1px solid var(--line);
+      box-shadow: -22px 0 48px rgba(31, 42, 68, 0.18);
+      transform: translateX(104%);
+      transition: transform 220ms ease;
+    }
+
+    .evidence-drawer.open {
+      transform: translateX(0);
+    }
+
+    .drawer-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 20px 22px;
+      border-bottom: 1px solid var(--line);
+      background: #fbfcff;
+    }
+
+    .drawer-title-wrap {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .drawer-back {
+      display: none;
+      min-height: 34px;
+      padding: 0 10px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      color: var(--blue);
+      background: #fff;
+      font-weight: 850;
+      white-space: nowrap;
+    }
+
+    .drawer-back.visible {
+      display: inline-flex;
+      align-items: center;
+    }
+
+    .drawer-head h2 {
+      font-size: 22px;
+      line-height: 1.25;
+    }
+
+    .drawer-head p {
+      margin-top: 6px;
+      color: var(--muted);
+      line-height: 1.55;
+      font-size: 14px;
+    }
+
+    .drawer-close {
+      min-width: 38px;
+      height: 38px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+      color: #344054;
+      font-size: 20px;
+      font-weight: 800;
+    }
+
+    .drawer-feedback {
+      display: none;
+      padding: 12px 14px;
+      border: 1px solid rgba(22, 132, 91, 0.2);
+      border-radius: 8px;
+      color: #0f5d41;
+      background: var(--green-soft);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    .drawer-feedback.visible {
+      display: block;
+    }
+
+    .drawer-body {
+      overflow: auto;
+      padding: 20px 22px 28px;
+      display: grid;
+      gap: 16px;
+    }
+
+    .drawer-section {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 14px;
+      background: #fff;
+    }
+
+    .drawer-section h3 {
+      font-size: 16px;
+      margin-bottom: 8px;
+    }
+
+    .drawer-section p,
+    .drawer-section li {
+      color: #465469;
+      font-size: 14px;
+      line-height: 1.58;
+    }
+
+    .drawer-section ul,
+    .drawer-section ol {
+      margin: 8px 0 0;
+      padding-left: 20px;
+    }
+
+    .source-filter {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .source-filter label {
+      display: grid;
+      gap: 6px;
+    }
+
+    .source-filter select {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 9px 10px;
+      color: var(--ink);
+      background: #fbfcff;
+    }
+
+    .source-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .source-list-item {
+      display: grid;
+      gap: 8px;
+      padding: 13px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: #fbfcff;
+      text-align: left;
+      color: inherit;
+    }
+
+    .source-list-item:hover,
+    .source-list-item:focus-visible {
+      border-color: rgba(49, 87, 213, 0.38);
+      box-shadow: 0 10px 22px rgba(31, 42, 68, 0.06);
+      outline: none;
+    }
+
+    .source-list-item small {
+      color: var(--muted);
+      line-height: 1.45;
+    }
+
+    .source-link {
+      color: var(--blue);
+      font-weight: 800;
+      word-break: break-all;
+    }
+
+    .visual-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+      margin-top: 16px;
+    }
+
+    .visual-card {
+      padding: 15px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fbfcff;
+    }
+
+    .visual-card h3 {
+      font-size: 16px;
+      margin-bottom: 10px;
+    }
+
+    .feedback-history {
+      display: grid;
+      gap: 10px;
+      margin-top: 8px;
+    }
+
+    .feedback-record {
+      padding: 12px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fbfcff;
+      color: #344054;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .feedback-record b {
+      display: block;
+      margin-bottom: 4px;
+      color: var(--blue);
+    }
+
+    .local-note {
+      padding: 13px 14px;
+      border: 1px solid rgba(49, 87, 213, 0.18);
+      border-radius: 8px;
+      color: #1e409b;
+      background: var(--blue-soft);
+      line-height: 1.55;
+      font-size: 14px;
+    }
+
+    @media (max-width: 1060px) {
+      .hero,
+      .workspace-header,
+      .workspace-grid,
+      .final-layout {
+        grid-template-columns: 1fr;
+      }
+
+      .workspace-status {
+        grid-template-columns: 1fr;
+        min-width: 0;
+        max-width: none;
+        width: 100%;
+      }
+
+      .side-stack {
+        position: static;
+      }
+
+      .source-cards,
+      .agent-chain {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .dimension-list,
+      .schema-map {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+
+      .metric-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+
+      .collab-strip {
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+
+    @media (max-width: 760px) {
+      .topbar {
+        align-items: flex-start;
+        flex-direction: column;
+      }
+
+      .top-actions {
+        justify-content: flex-start;
+      }
+
+      .form-grid,
+      .subgrid,
+      .metric-grid,
+      .visual-grid,
+      .source-filter,
+      .handoff-quality,
+      .flow,
+      .dimension-list,
+      .source-cards,
+      .group-map,
+      .qc-score,
+      .rollback,
+      .agent-chain,
+      .material-list,
+      .handoff-list,
+      .process-line,
+      .schema-map,
+      .evidence-row {
+        grid-template-columns: 1fr;
+      }
+
+      .collab-strip {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      .donut-wrap,
+      .tree-row,
+      .evidence-row {
+        grid-template-columns: 1fr;
+      }
+
+      .heatmap {
+        grid-template-columns: 1fr 1fr;
+      }
+
+      .matrix {
+        display: block;
+        overflow-x: auto;
+        white-space: nowrap;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark">AI</div>
+        <div>
+          <strong>竞品分析 Agent 协作系统</strong>
+          <span>数字调研小组空间</span>
+        </div>
+      </div>
+      <div class="workspace-status" aria-live="polite">
+        <span>当前任务：<b id="topTaskName">AI 会议协作工具赛道</b></span>
+        <span>当前阶段：<b id="topStageName">协作流程</b></span>
+        <span id="runStatusText">运行状态：等待开始分析</span>
+        <span id="topQualityText">质检状态：未进入质检</span>
+        <div class="run-indicator"><div class="run-indicator-fill" id="topRunFill"></div></div>
+      </div>
+      <div class="top-actions" aria-label="工作空间操作">
+        <button class="nav-pill active" data-page="home">返回协作流程</button>
+        <button class="nav-pill" id="runDemoTop" type="button">开始分析</button>
+        <button class="nav-pill" data-page="final">查看最终报告</button>
+      </div>
+    </header>
+
+    <main>
+      <section class="page active" id="home">
+        <div class="hero">
+          <div class="hero-copy">
+            <span class="eyebrow">多 Agent 协作项目空间</span>
+            <h1>AI 驱动的竞品分析 Agent 协作系统</h1>
+            <p>填写任务，点击开始分析，6 个 Agent 会依次完成任务规划、信息采集、结构化处理、对比分析、报告撰写和质检审查，最后生成可交付报告。</p>
+            <div class="run-message" id="runMessage">正在执行：任务规划 Agent</div>
+          </div>
+
+          <div class="task-panel">
+            <div class="section-head">
+              <div>
+                <h2>启动本次竞品分析任务</h2>
+                <p>填写任务 → 点击开始分析 → 6 个 Agent 依次处理 → 查看最终报告。</p>
+              </div>
+            </div>
+            <form id="taskForm" class="form-grid">
+              <div class="field">
+                <label for="track">产品赛道</label>
+                <input id="track" value="AI 会议协作工具赛道">
+              </div>
+              <div class="field">
+                <label for="purpose">报告用途</label>
+                <input id="purpose" value="用于产品功能规划">
+              </div>
+              <div class="field full">
+                <label for="rivals">候选竞品</label>
+                <textarea id="rivals">飞书妙记、腾讯文档智能助手、钉钉智能会议、Notion AI</textarea>
+              </div>
+              <div class="field">
+                <label for="focus">重点分析维度</label>
+                <textarea id="focus">会议记录、智能摘要、协作编辑、任务沉淀、价格策略、AI 能力、用户反馈、商业模式</textarea>
+              </div>
+              <div class="field">
+                <label for="sources">信息来源范围</label>
+                <textarea id="sources">官网、产品页、价格页、帮助文档、更新日志、媒体报道、应用商店评论、社交平台公开讨论</textarea>
+              </div>
+            </form>
+            <div class="button-row">
+              <button class="btn primary" id="runDemoMain" type="button">开始分析</button>
+              <button class="btn" id="loadExampleTask" type="button">加载示例任务</button>
+              <button class="text-button" id="resetDemo" type="button">重置示例</button>
+            </div>
+          </div>
+        </div>
+
+        <section class="panel">
+          <div class="section-head">
+            <div>
+              <h2>Agent 协作流程</h2>
+              <p>从任务规划到最终报告，每一步都有明确状态和一句话产出。点击查看可打开对应阶段。</p>
+            </div>
+          </div>
+          <div class="agent-chain" id="agentChain"></div>
+          <div class="run-message visible" id="recentRunMessage" style="display:none"></div>
+          <div class="button-row" id="recentRunActions" style="display:none">
+            <button class="btn primary" data-page="final">查看最近一次最终报告</button>
+            <button class="btn" data-page="quality">查看质检结果</button>
+          </div>
+        </section>
+      </section>
+
+      <section class="page" id="planning"></section>
+      <section class="page" id="collecting"></section>
+      <section class="page" id="structuring"></section>
+      <section class="page" id="comparing"></section>
+      <section class="page" id="writing"></section>
+      <section class="page" id="quality"></section>
+      <section class="page" id="final"></section>
+    </main>
+  </div>
+  <div class="evidence-overlay" id="evidenceOverlay"></div>
+  <aside class="evidence-drawer" id="evidenceDrawer" aria-label="证据抽屉" aria-hidden="true">
+    <div class="drawer-head">
+      <button class="drawer-back" id="drawerBack" type="button">返回上一层</button>
+      <div class="drawer-title-wrap">
+        <h2 id="drawerTitle">证据抽屉</h2>
+        <p id="drawerSubtitle">查看数字、来源、字段和结论之间的证据链。</p>
+      </div>
+      <button class="drawer-close" id="drawerClose" type="button" aria-label="关闭证据抽屉">×</button>
+    </div>
+    <div class="drawer-body" id="drawerBody"></div>
+  </aside>
+
+  <script>
+    const agents = [
+      {
+        id: "planning",
+        number: "01",
+        name: "任务规划 Agent",
+        role: "项目经理",
+        defaultStatus: "待开始",
+        task: "理解用户需求，明确分析目标与竞品范围",
+        goal: "把模糊需求拆成可执行调研计划，并明确哪些信息需要用户确认。",
+        output: "任务规划结果、分析维度、澄清问题",
+        brief: "将用户输入拆解为可执行的调研计划，并判断是否需要补充信息。",
+        selfIntro: "我是任务规划 Agent，负责把模糊的竞品分析需求拆成可执行的调研计划。本轮我会确认分析目标、竞品范围和分析维度，并把任务包交给信息采集 Agent。",
+        upstream: "用户输入",
+        downstream: "信息采集 Agent",
+        upstreamMaterials: ["产品赛道", "报告用途", "候选竞品", "重点分析维度", "信息来源范围"],
+        process: ["接收用户输入并识别任务目标", "收窄竞品范围与分析边界", "拆解分析维度和搜索关键词", "交接可执行任务包"],
+        handoff: ["竞品名单", "搜索关键词", "分析维度", "信息来源范围", "需要优先确认的问题"],
+        exception: ["用户输入不清楚", "任务规划 Agent", "追问赛道、报告用途、候选竞品和分析维度"],
+        accent: "#3157d5",
+        defaultProgress: 0
+      },
+      {
+        id: "collecting",
+        number: "02",
+        name: "信息采集 Agent",
+        role: "资料研究员",
+        defaultStatus: "等待中",
+        task: "收集公开资料并标记来源可信度",
+        goal: "为每个竞品建立公开资料包，区分强证据、弱信号和信息缺口。",
+        output: "公开资料包、来源清单、信息缺口",
+        brief: "围绕每个竞品建立公开资料包，标记来源类型、可信度和信息缺口。",
+        selfIntro: "我是信息采集 Agent，负责围绕竞品名单和信息来源范围收集公开资料。我会把来源按可信度分层，并把缺口显性标记给结构化处理 Agent。",
+        upstream: "任务规划 Agent",
+        downstream: "结构化处理 Agent",
+        upstreamMaterials: ["竞品名单", "搜索关键词", "分析维度", "信息来源范围", "需要优先确认的问题"],
+        process: ["接收竞品名单和搜索范围", "按来源类型采集公开资料", "标记来源可信度与资料摘录", "交接公开资料包和信息缺口"],
+        handoff: ["公开资料包", "来源清单", "资料摘录", "信息缺口", "来源可信度标记"],
+        exception: ["公开信息不足", "信息采集 Agent", "扩展搜索渠道；仍不足则标记为字段缺失或待确认"],
+        accent: "#0f91b8",
+        defaultProgress: 0
+      },
+      {
+        id: "structuring",
+        number: "03",
+        name: "结构化处理 Agent",
+        role: "知识整理员",
+        defaultStatus: "等待中",
+        task: "把散乱资料整理为统一竞品知识表",
+        goal: "把资料映射到统一竞品知识 Schema，确保后续比较使用同一口径。",
+        output: "结构化竞品知识表、字段完成情况、冲突信息",
+        brief: "将资料映射到统一字段，识别缺失内容和来源之间的冲突。",
+        selfIntro: "我是结构化处理 Agent，负责把散乱资料转成统一竞品知识 Schema。本轮我会抽取字段、标记缺失和冲突，并把可比较的知识表交给对比分析 Agent。",
+        upstream: "信息采集 Agent",
+        downstream: "对比分析 Agent",
+        upstreamMaterials: ["公开资料包", "来源清单", "资料摘录", "信息缺口", "来源可信度标记"],
+        process: ["接收公开资料包", "映射到统一 Schema 字段", "识别缺失字段和来源冲突", "交接结构化竞品知识表"],
+        handoff: ["结构化竞品知识表", "字段完成情况", "缺失字段", "冲突信息", "待确认内容"],
+        exception: ["来源信息冲突", "结构化处理 Agent", "优先官方来源，并在报告中说明不确定性"],
+        accent: "#16845b",
+        defaultProgress: 0
+      },
+      {
+        id: "comparing",
+        number: "04",
+        name: "对比分析 Agent",
+        role: "策略分析师",
+        defaultStatus: "等待中",
+        task: "基于结构化表格产生产品洞察",
+        goal: "基于统一表格识别行业共性、关键差异和可验证的产品机会点。",
+        output: "多维度对比矩阵、关键差异、初步机会点",
+        brief: "从功能、价格、AI 能力、反馈和商业模式中提炼共性、差异与机会点。",
+        selfIntro: "我是对比分析 Agent，负责把结构化知识表转成产品洞察。我会区分行业共性和差异化空间，筛出机会点并标记分析风险。",
+        upstream: "结构化处理 Agent",
+        downstream: "报告撰写 Agent",
+        upstreamMaterials: ["结构化竞品知识表", "字段完成情况", "缺失字段", "冲突信息", "待确认内容"],
+        process: ["接收结构化知识表", "横向比较功能、价格和 AI 能力", "提炼共性、差异和机会点", "交接分析材料包"],
+        handoff: ["多维度对比矩阵", "行业共性", "关键差异", "初步机会点", "分析风险"],
+        exception: ["竞品范围过大", "对比分析 Agent", "建议收窄到 3-5 个代表性竞品，或按细分赛道分组"],
+        accent: "#7b4ce3",
+        defaultProgress: 0
+      },
+      {
+        id: "writing",
+        number: "05",
+        name: "报告撰写 Agent",
+        role: "商业研究写作者",
+        defaultStatus: "等待中",
+        task: "将分析结果组织为报告初稿",
+        goal: "把分析结果转成可读报告，并保留机会点背后的证据链。",
+        output: "报告初稿、报告结构、执行摘要、核心发现",
+        brief: "把分析结果整理为可读报告，并保留每个机会点的证据链。",
+        selfIntro: "我是报告撰写 Agent，负责把对比分析结果组织成报告初稿。我会把资料依据、结构化字段、分析判断和报告结论串成可追溯证据链。",
+        upstream: "对比分析 Agent",
+        downstream: "质检审查 Agent",
+        upstreamMaterials: ["多维度对比矩阵", "行业共性", "关键差异", "初步机会点", "分析风险"],
+        process: ["接收对比分析材料", "搭建报告结构与执行摘要", "写入核心发现和机会点", "交接报告初稿和证据链"],
+        handoff: ["报告初稿", "核心发现", "机会点证据链", "风险与信息缺口", "来源清单"],
+        exception: ["结论缺少依据", "报告撰写 Agent", "将强判断降级为弱表述，等待质检审查确认"],
+        accent: "#b46b08",
+        defaultProgress: 0
+      },
+      {
+        id: "quality",
+        number: "06",
+        name: "质检审查 Agent",
+        role: "研究质量审查员",
+        defaultStatus: "等待中",
+        task: "检查来源、字段、结论和报告一致性",
+        goal: "驳回缺少依据的强判断，触发局部回退，并确认最终报告风险边界。",
+        output: "质检结果、发现的问题、修改建议、最终报告",
+        brief: "审查结论支撑关系，指出需要回退补充的环节，并给出最终通过状态。",
+        selfIntro: "我是质检审查 Agent，负责检查来源、字段、结论和报告之间是否一致。遇到缺少依据的强判断，我会要求回退补充或改成更稳妥的弱表述。",
+        upstream: "报告撰写 Agent",
+        downstream: "最终报告页",
+        upstreamMaterials: ["报告初稿", "结构化竞品知识表", "来源清单", "核心发现", "机会点证据链"],
+        process: ["接收报告初稿和证据链", "检查来源完整性和字段一致性", "驳回缺少依据的强判断", "交接有条件通过的最终报告"],
+        handoff: ["质检结果", "发现的问题", "修改建议", "有条件通过说明", "最终报告"],
+        exception: ["结论缺少依据", "质检审查 Agent", "驳回强判断，要求补充来源，或改为弱表述"],
+        accent: "#c43d5e",
+        defaultProgress: 0
+      }
+    ];
+
+    const pageOrder = ["home", "planning", "collecting", "structuring", "comparing", "writing", "quality", "final"];
+    const stageNames = {
+      home: "协作流程",
+      planning: "任务规划 Agent 工作间",
+      collecting: "信息采集 Agent 工作间",
+      structuring: "结构化处理 Agent 工作间",
+      comparing: "对比分析 Agent 工作间",
+      writing: "报告撰写 Agent 工作间",
+      quality: "质检审查 Agent 工作间",
+      final: "最终报告"
+    };
+
+    const runtime = {
+      running: false,
+      currentAgentId: null,
+      message: "运行状态：等待开始分析",
+      quality: "质检状态：未进入质检",
+      progress: 0,
+      timers: [],
+      agents: Object.fromEntries(agents.map((agent) => [agent.id, {
+        status: agent.defaultStatus,
+        progress: agent.defaultProgress,
+        active: false,
+        risk: agent.id === "quality" ? "待质检" : "无",
+        enterable: agent.id === "planning"
+      }]))
+    };
+
+    const defaultTask = {
+      track: "AI 会议协作工具赛道",
+      purpose: "用于产品功能规划",
+      rivals: "飞书妙记、腾讯文档智能助手、钉钉智能会议、Notion AI",
+      focus: "会议记录、智能摘要、协作编辑、任务沉淀、价格策略、AI 能力、用户反馈、商业模式",
+      sources: "官网、产品页、价格页、帮助文档、更新日志、媒体报道、应用商店评论、社交平台公开讨论"
+    };
+
+    const taskState = { ...defaultTask };
+    const API_BASE = window.location.protocol === "file:" ? "http://127.0.0.1:8000" : "";
+    const remoteState = {
+      runId: "",
+      pollingTimer: null,
+      artifacts: {},
+      result: null,
+      apiAvailable: true,
+      latestError: "",
+      currentVersion: "V1",
+      versions: [],
+      feedback: [],
+      runMode: "idle"
+    };
+    const localFeedbacks = [];
+    const localPendingNotes = [];
+    const localRiskRecords = [];
+    const drawerStack = [];
+    let currentDrawerState = null;
+
+    const sourceCoverage = [
+      ["飞书妙记", 88, "#3157d5"],
+      ["腾讯文档智能助手", 76, "#0f91b8"],
+      ["钉钉智能会议", 82, "#16845b"],
+      ["Notion AI", 92, "#7b4ce3"]
+    ];
+
+    const products = ["飞书妙记", "腾讯文档智能助手", "钉钉智能会议", "Notion AI"];
+    const fields = ["会议记录", "智能摘要", "协作沉淀", "价格信息", "用户反馈"];
+    const sourceTypes = ["官网", "产品页", "价格页", "帮助文档", "更新日志", "媒体报道", "应用评论", "社交讨论"];
+
+    const demoCompetitorClassification = [
+      ["飞书妙记", "直接竞品", "会议记录、转写、摘要能力直接对应本次赛道。", true],
+      ["钉钉智能会议", "直接竞品", "会议到任务闭环与本次分析目标高度相关。", true],
+      ["腾讯文档智能助手", "弱直接竞品", "文档协作能力强，但会议场景资料不足，需要降权。", true],
+      ["Notion AI", "参照竞品", "偏知识库与内容协作，不参与会议场景核心评分。", false]
+    ];
+
+    const demoEvidenceChains = [
+      {
+        claim_id: "C001",
+        claim: "会议摘要本身已经难以形成差异，真正的竞争点正在转向摘要后的工作流连接。",
+        source_ids: ["S001", "S002", "S007", "S008"],
+        structured_fields: ["核心功能", "AI 能力", "协作闭环"],
+        analysis_step: "横向比较会议转写、摘要、纪要和待办能力",
+        confidence: "高",
+        risk_boundary: "公开资料无法验证企业内部真实使用频率，需要用户访谈补充。",
+        qc_status: "通过"
+      },
+      {
+        claim_id: "C002",
+        claim: "生态入口和组织流程连接会影响会议工具的长期使用黏性。",
+        source_ids: ["S003", "S006", "S009", "S012", "S017"],
+        structured_fields: ["生态集成", "近期动态", "商业模式"],
+        analysis_step: "对比办公套件、组织协同和文档生态连接方式",
+        confidence: "中",
+        risk_boundary: "缺少真实迁移和留存数据，不能直接推断用户留存提升。",
+        qc_status: "通过"
+      },
+      {
+        claim_id: "C003",
+        claim: "价格策略只能作为公开线索，不能直接判断谁更贵或更便宜。",
+        source_ids: ["S004", "S010", "S015", "S021"],
+        structured_fields: ["价格模式", "商业模式"],
+        analysis_step: "检查价格页和企业套件口径",
+        confidence: "高",
+        risk_boundary: "价格口径包含企业套件、席位订阅和 AI 增值能力，缺少同口径套餐。",
+        qc_status: "已修订"
+      },
+      {
+        claim_id: "C005",
+        claim: "会议后任务自动沉淀是最值得验证的 P0 机会。",
+        source_ids: ["S001", "S007", "S008", "S012"],
+        structured_fields: ["核心功能", "任务流转", "协作闭环"],
+        analysis_step: "根据用户价值、竞品缺口、证据可信度和实现难度计算机会优先级",
+        confidence: "高",
+        risk_boundary: "需要真实会议样本验证待办识别准确率和用户保留意愿。",
+        qc_status: "通过"
+      },
+      {
+        claim_id: "C008",
+        claim: "Notion AI 不应作为会议协作赛道直接竞品，而应作为知识沉淀能力的跨品类参照。",
+        source_ids: ["S019", "S020", "S021", "S022", "S023", "S024", "S025"],
+        structured_fields: ["产品定位", "核心功能", "跨品类边界"],
+        analysis_step: "判断竞品分类和核心评分范围",
+        confidence: "高",
+        risk_boundary: "可启发知识库问答方向，但不能参与会议场景核心评分。",
+        qc_status: "通过"
+      }
+    ];
+
+    const demoOpportunities = [
+      ["会议待办自动沉淀", "会议纪要常被记录，但责任人、截止时间和后续跟进分散。", "摘要能力普遍具备，但任务闭环仍可优化。", 90, "中", "高", "P0", "访谈 5-8 个高频会议用户", "会议纪要到待办自动生成再人工确认的原型。", ["S001", "S007", "S008", "S012"]],
+      ["跨会议主题聚合与历史知识回溯", "用户难以回看同一主题的历史决策。", "直接会议工具在跨会议主题聚合上披露有限。", 82, "中", "中", "P1", "用连续项目会议测试主题聚合准确率", "用 10 份会议纪要生成主题时间线。", ["S002", "S020", "S022", "S025"]],
+      ["多平台导出与轻量化分享", "会议结论需要流转到不同文档、IM 和任务系统。", "大平台生态内连接强，跨平台轻量分享仍有空间。", 76, "低", "中", "P1", "测试最常用导出目标和分享格式", "制作纪要导出到文档、任务和链接分享的三步原型。", ["S006", "S012", "S017"]],
+      ["企业知识库问答", "项目会议知识沉淀后难以被新成员复用。", "Notion AI 有启发，但会议原生责任链需要设计。", 70, "高", "中", "P2", "补充企业知识库场景和权限要求", "基于历史会议纪要搭建小型问答库。", ["S019", "S020", "S023", "S025"]]
+    ];
+
+    const stageConclusions = {
+      planning: ["当前竞品范围基本可用，但 Notion AI 应作为参照竞品，不参与核心会议能力评分。", "确认竞品分类后进入信息采集。", "建议确认"],
+      collecting: ["主要竞品来源覆盖较完整，但腾讯文档智能助手的会议场景资料不足。", "可先进入结构化处理，并将该字段标记为中可信。", "可选补充资料"],
+      structuring: ["核心功能与 AI 能力字段可比较，价格和用户反馈字段需要弱判断。", "确认字段口径后进入对比分析。", "建议确认"],
+      comparing: ["机会点应优先围绕会议后流程闭环，而不是单纯摘要能力。", "确认 P0 机会点后生成报告初稿。", "建议确认"],
+      writing: ["报告初稿已形成，但价格与用户反馈相关结论需要保守表达。", "提交质检审查。", "可选修改报告重点"],
+      quality: ["报告可有条件通过，但必须弱化价格高低判断，并保留跨品类风险边界。", "接受质检建议后生成最终报告。", "需要确认"]
+    };
+
+    const forbiddenClaims = [
+      {
+        original: "腾讯文档智能助手用户体验较弱。",
+        reason: "用户评论样本不足，且多为文档场景，不能推断会议场景体验。",
+        revised: "公开资料中会议场景反馈较少，暂不判断用户体验强弱。",
+        source: "应用评论 / 用户反馈字段",
+        final: "以修正后表达进入"
+      },
+      {
+        original: "Notion AI 会议能力不足。",
+        reason: "Notion AI 不是会议工具，不能按会议能力评价。",
+        revised: "Notion AI 仅作为知识沉淀参照，不参与会议能力评分。",
+        source: "产品定位 / 跨品类边界字段",
+        final: "以风险边界形式进入"
+      },
+      {
+        original: "钉钉价格更优。",
+        reason: "价格口径不一致，公开信息无法统一套餐、席位和 AI 权益范围。",
+        revised: "公开价格线索不完全可比，需要进一步确认。",
+        source: "价格页 / 商业模式字段",
+        final: "以信息缺口形式进入"
+      }
+    ];
+
+    const competitorStrengthRows = [
+      ["飞书妙记", "会议内容资产化、转写摘要与协作文档连接较清晰。", "企业版价格和真实使用频率需要补充。", "会议内容进入文档资产的路径。", "不要照搬其办公套件内闭环，独立产品难以复制入口优势。"],
+      ["钉钉智能会议", "会议纪要、待办识别与组织流程连接更直接。", "版本能力边界和价格口径仍需确认。", "会后任务跟进和责任人追踪。", "不要直接复制组织管理能力，先验证轻量协作闭环。"],
+      ["腾讯文档智能助手", "文档协作、内容生成和表格辅助入口强。", "会议场景公开资料不足。", "文档协作中的 AI 辅助入口设计。", "不要把文档协作强项直接推断为会议场景优势。"],
+      ["Notion AI", "知识库问答、写作和工作区内容协作成熟。", "不是会议协作直接竞品。", "长期知识沉淀和权限化问答方向。", "不要纳入会议核心能力评分。"]
+    ];
+
+    const metricDictionaryRows = [
+      ["来源覆盖率", "已找到有效来源的分析字段数", "本阶段计划采集字段数", "按竞品和字段统计覆盖情况", "是", "公开资料不等于真实使用数据。"],
+      ["官方来源占比", "官网、产品页、价格页、帮助文档、更新日志数量", "全部来源数量", "官方或半官方来源越多，强字段越稳", "是", "官方资料可能偏产品宣传，需要第三方和用户反馈校验。"],
+      ["Schema 完成率", "已有明确证据支撑的字段数", "全部 Schema 字段数", "价格和用户反馈字段权重单独标注", "是", "字段完整不代表结论一定成立。"],
+      ["证据链覆盖率", "有来源支撑的关键结论数", "全部关键结论数", "来源、字段、判断逻辑三者齐全才计入", "是", "弱来源支撑的结论仍需降级。"],
+      ["机会点优先级分数", "用户价值、竞品空白、实现可行性加权得分", "100", "用户价值 40%，竞品空白 35%，实现可行性 25%", "是", "需要用户访谈和原型数据修正。"],
+      ["质检总分", "来源完整性、字段一致性、结论支撑、风险披露四项加权得分", "100", "来源完整性 30%，字段一致性 25%，结论支撑 30%，风险披露 15%", "是", "权重应按业务场景调整，不能视为真实审计分数。"]
+    ];
+
+    const demoSourceLibrary = (() => {
+      const configs = {
+        "飞书妙记": [
+          ["产品页", "飞书妙记官网产品页", "介绍会议录音转写、智能纪要、重点内容整理和会议资料沉淀能力。", "高", true, ["产品定位", "核心功能", "AI 能力"], ["C001", "C002"]],
+          ["帮助文档", "飞书妙记帮助文档", "说明会议转写、章节摘要、关键词提取和分享协作方式。", "高", true, ["核心功能", "使用场景", "AI 能力"], ["C001"]],
+          ["更新日志", "飞书产品更新日志", "显示会议内容理解和协作沉淀能力持续增强。", "高", true, ["近期动态", "AI 能力"], ["C002"]],
+          ["价格页", "飞书企业套件价格线索", "以企业套件口径描述，未单独披露所有 AI 会议能力价格。", "中", true, ["价格模式", "商业模式"], ["C003"]],
+          ["应用评论", "飞书妙记用户评论样本", "评论提到转写准确率、纪要整理效率和多人会议识别问题。", "中", true, ["用户反馈", "使用痛点"], ["C004"]],
+          ["媒体报道", "飞书妙记媒体评测", "将其定位为会议内容资产化工具，强调与协作文档连接。", "中", true, ["产品定位", "生态集成"], ["C002"]]
+        ],
+        "钉钉智能会议": [
+          ["官网", "钉钉智能会议官网介绍", "介绍智能纪要、会议待办、任务同步和组织协作能力。", "高", true, ["产品定位", "核心功能", "协作闭环"], ["C001", "C002"]],
+          ["帮助文档", "钉钉智能会议帮助文档", "说明会议纪要、待办识别、协同跟进和任务流转能力。", "高", true, ["核心功能", "AI 能力", "任务流转"], ["C001", "C005"]],
+          ["更新日志", "钉钉产品更新日志", "显示智能会议与组织协同流程的连接持续增强。", "高", true, ["近期动态", "生态集成"], ["C002"]],
+          ["价格页", "钉钉企业版本价格说明", "价格按组织协作套件描述，会议 AI 能力边界需要结合版本确认。", "中", true, ["价格模式", "商业模式"], ["C003"]],
+          ["应用评论", "钉钉智能会议应用评论", "评论提到会议纪要便利性，也提到复杂组织权限下的学习成本。", "中", true, ["用户反馈", "使用痛点"], ["C004"]],
+          ["媒体报道", "钉钉智能会议媒体报道", "强调智能会议与组织流程、项目协作和任务分发的连接。", "中", true, ["产品定位", "生态集成"], ["C002", "C005"]]
+        ],
+        "腾讯文档智能助手": [
+          ["产品页", "腾讯文档智能助手产品页", "强调文档生成、总结、改写、表格辅助和在线协作能力。", "高", true, ["产品定位", "核心功能", "AI 能力"], ["C006"]],
+          ["帮助文档", "腾讯文档帮助中心", "更多说明文档协作与内容生成，会议场景资料较少。", "高", true, ["核心功能", "信息缺口"], ["C006", "C007"]],
+          ["价格页", "腾讯文档价格公开信息", "公开价格口径未充分拆分 AI 助手与会议相关能力。", "中", true, ["价格模式"], ["C003"]],
+          ["社交讨论", "腾讯文档公开讨论样本", "讨论更多围绕文档协作、AI 写作和表格辅助，会议闭环讨论较少。", "低", false, ["用户反馈", "信息缺口"], ["C007"]],
+          ["媒体报道", "腾讯文档媒体报道", "报道强调腾讯文档在办公协作生态中的入口价值。", "中", true, ["生态集成", "商业模式"], ["C006"]],
+          ["应用评论", "腾讯文档应用评论样本", "评论关注协作入口、文档稳定性和 AI 辅助体验。", "低", false, ["用户反馈"], ["C004"]]
+        ],
+        "Notion AI": [
+          ["产品页", "Notion AI 产品页", "强调写作、总结、知识问答和工作区内容协作。", "高", true, ["产品定位", "核心功能", "AI 能力"], ["C008"]],
+          ["帮助文档", "Notion AI 帮助文档", "说明知识库问答、内容生成和页面内 AI 操作。", "高", true, ["核心功能", "使用场景", "AI 能力"], ["C008"]],
+          ["价格页", "Notion AI 价格页", "以订阅席位和 AI 附加能力描述，与企业会议套件口径不同。", "高", true, ["价格模式", "商业模式"], ["C003", "C008"]],
+          ["更新日志", "Notion AI 更新日志", "显示工作区 AI 和知识库问答能力持续演进。", "中", true, ["近期动态", "AI 能力"], ["C008"]],
+          ["应用评论", "Notion AI 用户反馈样本", "评论集中在知识库问答、写作辅助和英文生态体验。", "中", true, ["用户反馈"], ["C008"]],
+          ["社交讨论", "Notion AI 社交讨论样本", "讨论对知识库问答评价较多，会议协作直接案例较少。", "低", false, ["用户反馈", "信息缺口"], ["C008"]],
+          ["媒体报道", "Notion AI 媒体报道", "将 Notion AI 描述为知识工作区 AI，而非会议协作工具。", "中", true, ["产品定位", "跨品类边界"], ["C008"]]
+        ]
+      };
+      let index = 1;
+      return Object.entries(configs).flatMap(([competitor, rows]) => rows.map(([type, title, excerpt, credibility, used, fields, claims]) => ({
+        source_id: `S${String(index++).padStart(3, "0")}`,
+        competitor,
+        title,
+        url: `https://example.com/${competitor.toLowerCase().replace(/\s+/g, "-")}-${type}`,
+        source_type: type,
+        retrieved_at: `2026-06-15 ${String(10 + Math.floor(index / 4)).padStart(2, "0")}:${String((index * 7) % 60).padStart(2, "0")}`,
+        excerpt,
+        supported_fields: fields,
+        credibility,
+        used_in_report: used,
+        supported_claims: claims
+      })));
+    })();
+
+    const agentExpertise = {
+      planning: {
+        tags: ["范围收敛", "竞品分类", "维度设计", "风险预判"],
+        artifact: "研究设计书",
+        judgments: [
+          "将 Notion AI 标记为参照竞品，而不是会议协作直接竞品。",
+          "将分析维度扩展为功能能力、价格策略、AI 能力、生态集成、用户反馈和商业模式。",
+          "判断当前竞品数量适中，但存在跨品类比较风险。"
+        ],
+        deliverables: ["竞品分类", "竞品选择理由", "分析维度理由", "范围风险预判", "澄清问题"],
+        handoffIn: ["用户输入任务", "竞品候选名单", "报告用途", "信息来源范围"],
+        handoffOut: ["研究设计书", "4 个竞品分类", "8 个分析维度", "1 个跨品类风险"],
+        use: "把模糊需求拆成可执行研究计划，并决定哪些对象进入核心评分。",
+        impact: "信息采集 Agent 将按竞品分类和维度优先级组织检索。"
+      },
+      collecting: {
+        tags: ["公开检索", "来源分层", "摘录抽取", "证据打标"],
+        artifact: "来源库",
+        judgments: [
+          "官方来源可支撑产品定位和功能能力。",
+          "应用评论只能作为用户反馈弱信号，不能形成满意度强排序。",
+          "腾讯文档智能助手会议场景资料不足，需要后续降权。"
+        ],
+        deliverables: ["来源总表", "来源类型分布", "来源可信度", "资料摘录", "支撑字段", "信息缺口"],
+        handoffIn: ["研究设计书", "竞品分类", "8 个分析维度", "信息来源范围"],
+        handoffOut: ["25 条来源", "85% 平均来源覆盖", "3 条低可信来源", "5 个信息缺口"],
+        use: "按来源类型和可信度分层，区分强证据、弱信号和信息缺口。",
+        impact: "结构化处理 Agent 只把可验证来源映射到强字段，弱来源进入待确认字段。"
+      },
+      structuring: {
+        tags: ["Schema 映射", "字段补全", "冲突识别", "置信度标注"],
+        artifact: "竞品知识库",
+        judgments: [
+          "将会议纪要、转写、摘要统一归入核心功能字段。",
+          "将企业套件价格和 AI 附加能力价格标记为不同价格口径。",
+          "将用户反馈样本不足的字段标记为低置信度，不参与强结论。"
+        ],
+        deliverables: ["统一 Schema", "字段完成度", "字段来源映射", "字段置信度", "缺失字段", "冲突字段"],
+        handoffIn: ["25 条来源", "来源可信度", "信息缺口", "资料摘录"],
+        handoffOut: ["Schema 完成率 82%", "7 个缺失字段", "2 个冲突字段", "18 个高可信字段"],
+        use: "把散乱资料统一为可比较字段，并控制价格、用户反馈等弱字段的使用边界。",
+        impact: "对比分析 Agent 只对高可信字段做强比较，对价格和反馈采用弱判断。"
+      },
+      comparing: {
+        tags: ["横向比较", "机会识别", "优先级评分", "边界控制"],
+        artifact: "洞察工作台",
+        judgments: [
+          "飞书妙记偏会议内容资产化，钉钉智能会议偏组织流程闭环。",
+          "Notion AI 偏知识库问答，不参与会议场景核心评分。",
+          "机会点优先级根据价值、难度、证据强度和风险边界计算。"
+        ],
+        deliverables: ["多维度对比矩阵", "竞品定位图", "价值曲线", "机会点评分", "风险边界", "关键发现证据链"],
+        handoffIn: ["结构化竞品知识表", "字段完成率 82%", "待确认字段 6 个", "价格口径冲突"],
+        handoffOut: ["5 条关键发现", "4 个机会点", "2 个高可信机会点", "3 个风险边界"],
+        use: "只对高可信字段做强比较，对跨品类对象和价格字段做边界控制。",
+        impact: "报告撰写 Agent 必须把机会点写成可验证假设，并保留风险边界。"
+      },
+      writing: {
+        tags: ["商业表达", "证据链组织", "风险披露", "结论降级"],
+        artifact: "证据化报告初稿",
+        judgments: [
+          "强结论必须后接依据、可信度和风险边界。",
+          "价格相关判断只能写成公开价格线索，不能写绝对高低。",
+          "将机会点从建议改写为可验证产品假设。"
+        ],
+        deliverables: ["报告结构", "核心发现", "机会点", "证据链", "风险披露", "可验证假设"],
+        handoffIn: ["5 条关键发现", "4 个机会点", "证据链", "分析风险"],
+        handoffOut: ["9 章报告初稿", "5 条风险披露", "4 条待质检结论", "76% 证据链覆盖率"],
+        use: "把分析判断转成可交付商业表达，并把每条关键结论连接到来源和字段。",
+        impact: "质检审查 Agent 将检查结论是否有来源、字段和风险边界支撑。"
+      },
+      quality: {
+        tags: ["来源审查", "逻辑审查", "强结论驳回", "回退建议"],
+        artifact: "质检审计表",
+        judgments: [
+          "驳回“用户体验较弱”这类无充分评论支撑的强判断。",
+          "要求将“价格更优”改为“价格口径不完全可比”。",
+          "判断当前报告可有条件通过，但必须保留风险边界。"
+        ],
+        deliverables: ["质检清单", "问题严重程度", "被驳回结论", "修正后结论", "回退建议", "最终通过条件"],
+        handoffIn: ["报告初稿", "来源库", "字段映射", "关键结论证据链"],
+        handoffOut: ["质检总分 86", "1 条强结论驳回", "3 个问题", "有条件通过"],
+        use: "检查来源、字段、结论和风险边界是否一致，驳回缺证据强判断。",
+        impact: "最终报告只能保留通过质检或已降级的结论。"
+      }
+    };
+
+    function getTaskValues() {
+      ["track", "purpose", "rivals", "focus", "sources"].forEach((key) => {
+        const el = document.getElementById(key);
+        if (el) taskState[key] = el.value.trim() || taskState[key];
+      });
+      return taskState;
+    }
+
+    function statusClass(status) {
+      if (status === "执行中") return "running";
+      if (status === "已完成") return "done";
+      if (status === "等待中" || status === "待开始") return "waiting";
+      if (status === "有条件通过" || status === "需局部复核") return "review";
+      if (status === "需回退") return "rework";
+      return "waiting";
+    }
+
+    function statusLabel(status) {
+      const labels = {
+        waiting: "等待中",
+        running: "执行中",
+        completed: "已完成",
+        failed: "失败",
+        rollback_needed: "需回退"
+      };
+      return labels[status] || status || "等待中";
+    }
+
+    function agentRuntime(agentId) {
+      return runtime.agents[agentId];
+    }
+
+    function getSourceLibrary() {
+      const remote = remoteState.artifacts.collecting?.data?.source_library;
+      return Array.isArray(remote) && remote.length ? remote : demoSourceLibrary;
+    }
+
+    function getEvidenceChains() {
+      const remote = remoteState.artifacts.comparing?.data?.evidence_chains || remoteState.result?.comparison_analysis?.evidence_chains;
+      return Array.isArray(remote) && remote.length ? remote : demoEvidenceChains;
+    }
+
+    function getOpportunities() {
+      const remote = remoteState.artifacts.comparing?.data?.opportunity_points || remoteState.result?.comparison_analysis?.opportunity_points;
+      if (Array.isArray(remote) && remote.length) return remote;
+      return demoOpportunities.map(([opportunity, pain_point, competitor_gap, value_score, difficulty, evidence_confidence, priority, next_validation, minimum_experiment, source_ids]) => ({
+        opportunity, pain_point, competitor_gap, value_score, difficulty, evidence_confidence, priority, next_validation, minimum_experiment, source_ids
+      }));
+    }
+
+    function getClassification() {
+      const remote = remoteState.artifacts.collecting?.data?.competitor_classification || remoteState.artifacts.comparing?.data?.competitor_classification;
+      if (Array.isArray(remote) && remote.length) {
+        return remote.map((item) => [item.competitor, typeLabel(item.type), item.reason, item.included_in_core_scoring]);
+      }
+      return demoCompetitorClassification;
+    }
+
+    function typeLabel(value) {
+      return { direct: "直接竞品", reference: "参照竞品", weak_direct: "弱直接竞品" }[value] || value;
+    }
+
+    function previousDrawerLabel(state) {
+      if (!state) return "返回上一层";
+      return {
+        metricDetail: "返回指标明细",
+        sourceLibrary: "返回来源库",
+        sourceDetail: "返回来源详情",
+        claimEvidence: "返回证据链"
+      }[state.view] || "返回上一层";
+    }
+
+    function renderDrawerState(state) {
+      const drawer = document.getElementById("evidenceDrawer");
+      const overlay = document.getElementById("evidenceOverlay");
+      const back = document.getElementById("drawerBack");
+      document.getElementById("drawerTitle").textContent = state.title;
+      document.getElementById("drawerSubtitle").textContent = state.subtitle;
+      document.getElementById("drawerBody").innerHTML = `<div class="drawer-feedback" id="drawerFeedback"></div>${state.html}`;
+      back.textContent = previousDrawerLabel(drawerStack[drawerStack.length - 1]);
+      back.classList.toggle("visible", drawerStack.length > 0);
+      drawer.classList.add("open");
+      drawer.setAttribute("aria-hidden", "false");
+      overlay.classList.add("open");
+      document.body.style.overflow = "hidden";
+    }
+
+    function openDrawer(title, subtitle, html, view = "generic", meta = {}, options = {}) {
+      if (currentDrawerState && !options.replace) {
+        drawerStack.push(currentDrawerState);
+      }
+      currentDrawerState = { title, subtitle, html, view, meta };
+      renderDrawerState(currentDrawerState);
+    }
+
+    function goBackDrawer() {
+      const previous = drawerStack.pop();
+      if (!previous) return;
+      currentDrawerState = previous;
+      renderDrawerState(currentDrawerState);
+    }
+
+    function closeDrawer() {
+      const drawer = document.getElementById("evidenceDrawer");
+      const overlay = document.getElementById("evidenceOverlay");
+      drawer.classList.remove("open");
+      drawer.setAttribute("aria-hidden", "true");
+      overlay.classList.remove("open");
+      document.body.style.overflow = "";
+      drawerStack.length = 0;
+      currentDrawerState = null;
+    }
+
+    function setDrawerFeedback(message) {
+      const el = document.getElementById("drawerFeedback");
+      if (!el) return;
+      el.textContent = message;
+      el.classList.add("visible");
+    }
+
+    function listHtml(items) {
+      return `<ol>${items.map((item) => `<li>${item}</li>`).join("")}</ol>`;
+    }
+
+    function renderSourceMiniList(sourceIds = []) {
+      const sources = getSourceLibrary().filter((source) => !sourceIds.length || sourceIds.includes(source.source_id));
+      return sources.map((source) => `
+        <button class="source-list-item" type="button" data-source-id="${source.source_id}">
+          <b>${source.source_id}｜${source.title}</b>
+          <small>${source.competitor}｜${source.source_type}｜可信度：${source.credibility}｜${source.retrieved_at}</small>
+          <small>${source.excerpt}</small>
+        </button>
+      `).join("");
+    }
+
+    function metricDetail(agentId, label, value) {
+      const sources = getSourceLibrary();
+      const classification = getClassification();
+      const base = {
+        what: `${label} 是 ${agents.find((agent) => agent.id === agentId)?.name || "当前阶段"} 用来判断分析质量的核心指标。`,
+        formula: "示例计算：基于当前 demo 资料包、结构化字段和质检结果汇总。",
+        objects: products,
+        details: ["该指标用于判断是否可以继续进入下游 Agent。"],
+        impact: "下游 Agent 会根据该数字决定哪些字段可强比较，哪些结论需要降级。",
+        actions: ["查看来源库", "标记待确认", "保留风险边界"]
+      };
+      const overrides = {
+        "竞品数量": {
+          formula: "当前候选竞品列表去重后得到 4 个对象。",
+          details: classification.map(([name, type, reason]) => `<b>${name}</b>：${type}。${reason}`),
+          impact: "Notion AI 应作为跨品类参照对象，不能与会议协作工具做完全等价比较。",
+          actions: ["标记为参照竞品", "删除该竞品", "继续保留但降低权重"]
+        },
+        "分析维度数量": {
+          formula: "分析维度数量 = 用户输入维度去重后数量。",
+          details: splitTaskList(getTaskValues().focus).map((item) => `${item}：用于约束采集、结构化和对比分析。`),
+          impact: "维度过多会稀释结论，因此对比分析 Agent 会优先保留影响产品规划的维度。"
+        },
+        "来源总数": {
+          formula: "来源总数 = 来源库中全部有效来源条目数。",
+          details: [`当前 demo 资料包包含 ${sources.length} 条来源，其中 ${sources.filter((s) => s.used_in_report).length} 条进入报告。`],
+          impact: "来源越完整，结构化字段和关键结论越容易被追溯。",
+          actions: ["打开来源库", "筛选低可信来源", "补充资料链接"]
+        },
+        "平均来源覆盖率": {
+          formula: "来源覆盖率 = 已覆盖来源类型数 / 目标来源类型数。目标来源类型包括官网、产品页、价格页、帮助文档、更新日志、媒体报道、应用评论、社交讨论。",
+          details: sourceCoverage.map(([name, score]) => `${name}：${score}%，表示该竞品已有多个来源类型支撑。`),
+          impact: "覆盖率不足的竞品进入结构化阶段时会产生更多待确认字段。"
+        },
+        "官方来源占比": {
+          formula: "官方来源占比 = 官方或半官方来源数量 / 全部来源数量。",
+          details: ["官方来源包括官网、产品页、价格页、帮助文档、更新日志。", `当前官方/半官方来源约占 44%，可支撑产品定位和功能能力。`],
+          impact: "官方来源可支撑强字段；应用评论和社交讨论只作为弱信号。"
+        },
+        "低可信来源数量": {
+          formula: "低可信来源数量 = 可信度为低的应用评论、社交讨论或二手解读来源数量。",
+          details: sources.filter((s) => s.credibility === "低").map((s) => `${s.source_id}｜${s.title}｜${s.competitor}`),
+          impact: "低可信来源不能单独支撑强结论，只能提示用户反馈方向。"
+        },
+        "Schema 完成率": {
+          formula: "Schema 完成率 = 已有明确证据支撑的字段数 / 全部应完成字段数。",
+          details: ["产品定位、核心功能和 AI 能力完成度较高。", "价格、用户反馈和近期动态仍有待确认字段。"],
+          impact: "对比分析 Agent 只对高完成率字段做强比较。"
+        },
+        "证据链覆盖率": {
+          formula: "证据链覆盖率 = 有来源支撑的关键结论数 / 全部关键结论数。",
+          details: getEvidenceChains().map((chain) => `${chain.claim_id}：${chain.claim}｜可信度：${chain.confidence}`),
+          impact: "未覆盖证据链的结论必须在报告撰写阶段降级。"
+        },
+        "平均优先级分数": {
+          formula: "机会优先级 = 价值评分 × 证据可信度 - 实现难度惩罚。界面使用价值评分、证据可信度、实现难度和下一步验证成本进行解释。",
+          details: getOpportunities().map((item) => `${item.opportunity}：价值 ${item.value_score}，难度 ${item.difficulty}，可信度 ${item.evidence_confidence}，优先级 ${item.priority}`),
+          impact: "P0/P1 机会点进入 Roadmap 验证，P2 或暂缓机会点需要更多证据。"
+        },
+        "质检总分": {
+          formula: "质检总分 = 来源完整性 30% + 字段一致性 25% + 结论支撑 30% + 风险披露 15%。",
+          details: ["来源完整性 84", "字段一致性 82", "结论支撑 88", "风险披露 90"],
+          impact: "质检通过的结论进入最终报告；被驳回结论必须弱化或回退。"
+        }
+      };
+      return { ...base, ...(overrides[label] || {}) };
+    }
+
+    function openMetricDrawer(agentId, label, value) {
+      const detail = metricDetail(agentId, label, value);
+      const relatedSources = ["来源总数", "平均来源覆盖率", "官方来源占比", "低可信来源数量"].includes(label)
+        ? getSourceLibrary().slice(0, 8)
+        : getSourceLibrary().filter((source) => source.used_in_report).slice(0, 5);
+      openDrawer(`${label}：${value}`, "数字口径、明细、来源与下游影响", `
+        <section class="drawer-section"><h3>这个数字是什么</h3><p>${detail.what}</p></section>
+        <section class="drawer-section"><h3>计算方式</h3><p>${detail.formula}</p></section>
+        <section class="drawer-section"><h3>涉及对象</h3>${listHtml(detail.objects)}</section>
+        <section class="drawer-section"><h3>明细列表</h3>${listHtml(detail.details)}</section>
+        <section class="drawer-section"><h3>支撑来源</h3><div class="source-list">${relatedSources.map((source) => `
+          <button class="source-list-item" type="button" data-source-id="${source.source_id}">
+            <b>${source.source_id}｜${source.title}</b>
+            <small>${source.competitor}｜${source.source_type}｜可信度：${source.credibility}</small>
+          </button>
+        `).join("")}</div></section>
+        <section class="drawer-section"><h3>对后续分析的影响</h3><p>${detail.impact}</p></section>
+        <section class="drawer-section"><h3>用户可以采取的操作</h3><div class="button-row">${detail.actions.map((item) => `<button class="btn" type="button" data-drawer-action="${item}" data-action-context="${label}">${item}</button>`).join("")}</div></section>
+      `, "metricDetail", { agentId, label, value });
+    }
+
+    function openSourceLibrary(filters = {}) {
+      const sources = getSourceLibrary();
+      const options = (values, current) => ["全部", ...Array.from(new Set(values))].map((item) => `<option ${current === item ? "selected" : ""}>${item}</option>`).join("");
+      const filtered = sources.filter((source) => {
+        if (filters.competitor && filters.competitor !== "全部" && source.competitor !== filters.competitor) return false;
+        if (filters.type && filters.type !== "全部" && source.source_type !== filters.type) return false;
+        if (filters.credibility && filters.credibility !== "全部" && source.credibility !== filters.credibility) return false;
+        if (filters.used && filters.used !== "全部" && (filters.used === "进入报告") !== Boolean(source.used_in_report)) return false;
+        return true;
+      });
+      const filterText = [
+        filters.competitor && filters.competitor !== "全部" ? `竞品：${filters.competitor}` : "",
+        filters.type && filters.type !== "全部" ? `来源类型：${filters.type}` : "",
+        filters.credibility && filters.credibility !== "全部" ? `可信度：${filters.credibility}` : "",
+        filters.used && filters.used !== "全部" ? `报告状态：${filters.used}` : ""
+      ].filter(Boolean).join("；") || "当前未设置筛选条件。";
+      openDrawer("来源库", "当前为 demo 资料包，用于展示完整流程；连接外部服务后会替换为本次实时采集结果。", `
+        <section class="drawer-section">
+          <h3>筛选来源</h3>
+          <p>当前来源类型：${remoteState.runMode === "real" ? "真实公开网页" : "Demo 示例来源"}。${remoteState.runMode === "real" ? "来源来自后端 output 和 logs。" : "如 URL 为 example.com，则为示例链接，不可作为真实引用。"}</p>
+          <p>筛选条件：${filterText}</p>
+          <div class="source-filter">
+            <label>竞品<select id="filterCompetitor">${options(sources.map((s) => s.competitor), filters.competitor)}</select></label>
+            <label>来源类型<select id="filterType">${options(sources.map((s) => s.source_type), filters.type)}</select></label>
+            <label>可信度<select id="filterCredibility">${options(sources.map((s) => s.credibility), filters.credibility)}</select></label>
+            <label>是否进入报告<select id="filterUsed"><option>全部</option><option ${filters.used === "进入报告" ? "selected" : ""}>进入报告</option><option ${filters.used === "未进入报告" ? "selected" : ""}>未进入报告</option></select></label>
+          </div>
+          <div class="button-row"><button class="btn" type="button" data-clear-source-filters>清空筛选</button></div>
+        </section>
+        <section class="drawer-section"><h3>当前显示 ${filtered.length} 条 / 总计 ${sources.length} 条</h3><div class="source-list">${filtered.map((source) => `
+          <button class="source-list-item" type="button" data-source-id="${source.source_id}">
+            <b>${source.source_id}｜${source.title}</b>
+            <small>${source.competitor}｜${source.source_type}｜可信度：${source.credibility}｜${source.used_in_report ? "进入报告" : "未进入报告"}｜${String(source.url || "").includes("example.com") ? "示例链接，不可作为真实引用" : "真实公开网页"}</small>
+            <small>${source.excerpt}</small>
+          </button>
+        `).join("")}</div></section>
+      `, "sourceLibrary", { filters }, { replace: filters.replaceCurrent });
+    }
+
+    function openSourceDetail(sourceId) {
+      const source = getSourceLibrary().find((item) => item.source_id === sourceId);
+      if (!source) return;
+      const claims = getEvidenceChains().filter((chain) => (source.supported_claims || []).includes(chain.claim_id));
+      openDrawer(`${source.source_id}｜${source.title}`, `${source.competitor}｜${source.source_type}｜可信度：${source.credibility}`, `
+        <section class="drawer-section"><div class="button-row"><button class="btn" type="button" data-open-source-library>返回来源库</button><button class="btn" type="button" data-source-claims="${source.source_id}">查看支撑结论</button><button class="btn" type="button" data-same-competitor="${source.competitor}">查看同竞品其他来源</button></div></section>
+        <section class="drawer-section"><h3>来源信息</h3><p>竞品：${source.competitor}</p><p>当前来源类型：${String(source.url || "").includes("example.com") ? "Demo 示例来源；示例链接，不可作为真实引用。" : "真实公开网页"}</p><p>抓取时间：${source.retrieved_at}</p><p>是否进入报告：${source.used_in_report ? "是" : "否"}</p><p>链接：<a class="source-link" href="${source.url}" target="_blank" rel="noopener noreferrer">${source.url}</a></p></section>
+        <section class="drawer-section"><h3>资料摘录</h3><p>${source.excerpt}</p></section>
+        <section class="drawer-section"><h3>系统提取字段</h3>${listHtml(source.supported_fields || [])}</section>
+        <section class="drawer-section"><h3>支撑结论</h3>${claims.length ? listHtml(claims.map((claim) => `${claim.claim_id}：${claim.claim}`)) : "<p>该来源当前只进入字段映射，未直接支撑关键结论。</p>"}</section>
+        <section class="drawer-section"><h3>为什么可信 / 为什么有风险</h3><p>${source.credibility === "高" ? "该来源来自官方或帮助文档，可支撑产品定位、功能能力和使用场景。" : source.credibility === "中" ? "该来源可作为补充证据，但需要与官方资料交叉验证。" : "该来源只能作为弱信号，不应单独支撑强结论。"}</p></section>
+      `, "sourceDetail", { sourceId });
+    }
+
+    function openClaimEvidence(claimId) {
+      const chain = getEvidenceChains().find((item) => item.claim_id === claimId) || getEvidenceChains()[0];
+      openDrawer(`结论证据链：${chain.claim_id}`, chain.claim, `
+        <section class="drawer-section"><h3>结论</h3><p>${chain.claim}</p></section>
+        <section class="drawer-section"><h3>证据链</h3><div class="source-list">${renderSourceMiniList(chain.source_ids)}</div></section>
+        <section class="drawer-section"><h3>判断逻辑</h3><p>${chain.analysis_step}</p><p>结构化字段：${chain.structured_fields.join("、")}</p></section>
+        <section class="drawer-section"><h3>可信度与质检状态</h3><p>可信度：${chain.confidence}。质检状态：${chain.qc_status}。</p></section>
+        <section class="drawer-section"><h3>不确定性 / 风险边界</h3><p>${chain.risk_boundary}</p></section>
+      `, "claimEvidence", { claimId: chain.claim_id });
+    }
+
+    function updateTopStatus(page = "home") {
+      const task = getTaskValues();
+      const topTask = document.getElementById("topTaskName");
+      const topStage = document.getElementById("topStageName");
+      const runText = document.getElementById("runStatusText");
+      const qualityText = document.getElementById("topQualityText");
+      const fill = document.getElementById("topRunFill");
+      const runMessage = document.getElementById("runMessage");
+      if (topTask) topTask.textContent = task.track || "AI 会议协作工具赛道";
+      if (topStage) topStage.textContent = stageNames[page] || "协作流程";
+      const counts = feedbackCounts();
+      const feedbackSuffix = counts.total ? `｜已记录 ${counts.total} 条修改意见，其中 ${counts.applied} 条已进入当前版本，${counts.pending} 条尚未重跑。` : "";
+      if (runText) runText.textContent = `当前版本：${currentVersion()}｜${runtime.message}${feedbackSuffix}`;
+      if (qualityText) qualityText.textContent = runtime.quality;
+      if (fill) fill.style.setProperty("--run-progress", `${runtime.progress}%`);
+      if (runMessage) {
+        runMessage.textContent = runtime.message.replace("运行状态：", "");
+        runMessage.classList.toggle("visible", runtime.running || runtime.progress > 0);
+      }
+      const recentMessage = document.getElementById("recentRunMessage");
+      const recentActions = document.getElementById("recentRunActions");
+      if (recentMessage && recentActions) {
+        const hasRun = Boolean(remoteState.runId) || runtime.progress >= 100;
+        recentMessage.style.display = hasRun ? "block" : "none";
+        recentActions.style.display = hasRun ? "flex" : "none";
+        recentMessage.textContent = remoteState.runId
+          ? `最近一次运行：${remoteState.runId}。${runtime.message.replace("运行状态：", "")}${feedbackSuffix}`
+          : `${runtime.message.replace("运行状态：", "")}${feedbackSuffix}`;
+      }
+    }
+
+    function renderAgentChain() {
+      const host = document.getElementById("agentChain");
+      if (!host) return;
+      const nodes = agents.map((agent) => {
+        const state = agentRuntime(agent.id);
+        return `
+          <article class="chain-node ${state.active ? "active" : ""}" style="--accent:${agent.accent}; --progress:${state.progress}%">
+            <div class="chain-number">${agent.number}</div>
+            <h3>${agent.name}</h3>
+            <p>产出：${agent.output}</p>
+            <span class="status-tag ${statusClass(state.status)}">${state.status}</span>
+            <button class="btn subtle" data-page="${agent.id}">查看</button>
+          </article>
+        `;
+      }).join("");
+      host.innerHTML = `${nodes}
+        <article class="chain-node" style="--accent:#172033; --progress:${runtime.progress}%">
+          <div class="chain-number">07</div>
+          <h3>最终报告</h3>
+          <p>产出：可复制、可导出的竞品分析报告</p>
+          <span class="status-tag ${runtime.progress >= 100 ? "done" : "waiting"}">${runtime.progress >= 100 ? "可查看" : "等待质检"}</span>
+          <button class="btn subtle" data-page="final">查看</button>
+        </article>`;
+    }
+
+    function renderCommonSections(agent) {
+      const isPlanning = agent.id === "planning";
+      return `
+        <section class="panel">
+          <h2>${isPlanning ? "用户输入材料" : "上游材料"}</h2>
+          <p class="explain">${isPlanning ? `${agent.name} 接收用户原始任务，用于启动整个协作链路。` : `${agent.name} 接收来自「${agent.upstream}」的材料，用于启动本阶段工作。`}</p>
+          <div class="material-list">
+            ${agent.upstreamMaterials.map((item) => `<div class="material-item">${item}</div>`).join("")}
+          </div>
+        </section>
+        <section class="panel">
+          <h2>本 Agent 工作过程</h2>
+          <p class="explain">本阶段不是一次性输出，而是按接收、处理、生成、交接的方式推进。</p>
+          <div class="process-line">
+            ${agent.process.map((item, index) => `<div class="process-step"><b>${String(index + 1).padStart(2, "0")}</b><span>${item}</span></div>`).join("")}
+          </div>
+        </section>
+      `;
+    }
+
+    function renderRemotePanel(agentId) {
+      const artifact = remoteState.artifacts[agentId];
+      if (!artifact) return "";
+      const titleMap = {
+        planning: "任务规划结果",
+        collecting: "公开资料包",
+        structuring: "结构化竞品知识表",
+        comparing: "多维度对比矩阵",
+        writing: "报告初稿",
+        quality: "质检结果"
+      };
+      const content = artifact.content_type === "markdown"
+        ? `<div class="report-preview">${markdownToHtml(artifact.data || "")}</div>`
+        : renderArtifactSummary(agentId, artifact.data || {});
+      return `
+        <section class="panel">
+          <h2>本阶段核心结果</h2>
+          <p class="explain"><b>${titleMap[agentId] || "本阶段产出"}</b></p>
+          <p class="explain">${artifact.demo_mode ? "当前结果来自示例资料包，可用于查看完整流程。" : "当前内容来自本次运行产物。"}</p>
+          ${content}
+        </section>
+      `;
+    }
+
+    function renderWaitingPanel(agent) {
+      return `
+        <section class="panel">
+          <h2>本阶段核心结果</h2>
+          <p class="explain">当前还没有读取到「${agent.name}」的后端产物。请先启动分析任务，或等待上游 Agent 完成交接。</p>
+          <div class="risk-card">
+            <b>当前展示说明</b>
+            <p>下方展示的是阶段示例结构；启动分析后会替换为本次运行结果。</p>
+          </div>
+        </section>
+      `;
+    }
+
+    function renderFallbackDetails(content) {
+      return `
+        <details class="panel" style="padding:0; overflow:hidden">
+          <summary style="padding:18px 22px; cursor:pointer; font-weight:850; color:#3157d5">示例内容</summary>
+          <div class="content-stack" style="padding:0 22px 22px">${content}</div>
+        </details>
+      `;
+    }
+
+    function renderArtifactSummary(agentId, data) {
+      if (agentId === "planning") {
+        return `<div class="subgrid">
+          <div class="mini-card"><b>分析目标</b><span>${data.analysis_goal || "待生成"}</span></div>
+          <div class="mini-card"><b>推荐竞品范围</b><span>${(data.competitor_scope || []).join("、")}</span></div>
+          <div class="mini-card"><b>本次分析维度</b><span>${(data.dimension_list || []).join("、")}</span></div>
+          <div class="mini-card"><b>需要补充的信息</b><span>${(data.clarification_questions || []).join("；") || "暂无"}</span></div>
+        </div>`;
+      }
+      if (agentId === "collecting") {
+        return `<div class="source-cards">${(data.competitors || []).map((item) => `
+          <article class="source-card">
+            <h3>${item.name}</h3>
+            <div class="bar-chart"><div class="bar-row" style="--accent:#3157d5"><span>来源覆盖</span><div class="bar-bg"><div class="bar" style="--value:${item.source_coverage_score || 0}%"></div></div><b>${item.source_coverage_score || 0}%</b></div></div>
+            <div class="tag-row">${(item.source_packets || []).slice(0, 5).map((packet) => `<span class="tag ${packet.credibility === "high" ? "good" : "warn"}">${sourceTypeLabel(packet.source_type)} / ${credibilityLabel(packet.credibility)}</span>`).join("")}</div>
+            <div class="gap-strip">信息缺口：${(item.missing_information || []).join("、") || "暂无"}</div>
+          </article>`).join("")}</div>`;
+      }
+      if (agentId === "structuring") {
+        return `<table class="matrix"><thead><tr><th>竞品</th><th>定位</th><th>核心功能</th><th>可信度</th><th>缺失字段</th></tr></thead><tbody>
+          ${(data.schema_table || []).map((row) => `<tr><td><b>${row.competitor_name}</b></td><td>${row.product_positioning || ""}</td><td>${(row.core_features || []).join("、")}</td><td>${row.confidence_level || ""}</td><td>${(row.missing_fields || []).join("、") || "暂无"}</td></tr>`).join("")}
+        </tbody></table>`;
+      }
+      if (agentId === "comparing") {
+        return `<div class="group-map">
+          <div class="group-box"><h3>行业共性</h3><ul>${(data.common_patterns || []).map((item) => `<li>${item}</li>`).join("")}</ul></div>
+          <div class="group-box"><h3>关键差异</h3><ul>${(data.key_differences || []).map((item) => `<li>${item}</li>`).join("")}</ul></div>
+        </div>
+        <div class="subgrid">${(data.opportunity_points || []).map((item) => `<div class="mini-card"><b>${item.opportunity}</b><span>${item.logic || ""}</span><span>可信度：${credibilityLabel(item.confidence)}</span></div>`).join("")}</div>`;
+      }
+      if (agentId === "quality") {
+        return `<div class="subgrid">
+          <div class="mini-card"><b>是否通过</b><span>${data.passed ? "通过" : "未通过"}</span></div>
+          <div class="mini-card"><b>综合评分</b><span>${data.overall_score || 0}</span></div>
+          <div class="mini-card"><b>是否需要回退</b><span>${data.rollback_needed ? "需要" : "不需要"}</span></div>
+          <div class="mini-card"><b>回退建议</b><span>${data.rollback_target || "无"}</span></div>
+        </div>
+        <table class="matrix"><thead><tr><th>级别</th><th>问题</th><th>建议</th><th>回退目标</th></tr></thead><tbody>
+          ${(data.issues || []).map((item) => `<tr><td>${item.severity}</td><td>${item.description}</td><td>${item.suggestion}</td><td>${item.rollback_target}</td></tr>`).join("")}
+        </tbody></table>`;
+      }
+      return `<pre style="white-space:pre-wrap; overflow:auto">${escapeHtml(JSON.stringify(data, null, 2))}</pre>`;
+    }
+
+    function sourceTypeLabel(type) {
+      return {
+        official_site: "官方来源",
+        docs: "帮助文档",
+        pricing: "价格页",
+        news: "媒体报道",
+        app_store: "应用商店",
+        social: "公开讨论",
+        other: "其他来源"
+      }[type] || "其他来源";
+    }
+
+    function credibilityLabel(value) {
+      return { high: "高可信", medium: "中可信", low: "低可信" }[value] || value || "待确认";
+    }
+
+    function markdownToHtml(markdown) {
+      return escapeHtml(markdown)
+        .replace(/^# (.*)$/gm, "<h3>$1</h3>")
+        .replace(/^## (.*)$/gm, "<h3>$1</h3>")
+        .replace(/^- (.*)$/gm, "<p>• $1</p>")
+        .replace(/\n\n/g, "<br>");
+    }
+
+    function escapeHtml(value) {
+      return String(value).replace(/[&<>"']/g, (char) => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        "\"": "&quot;",
+        "'": "&#039;"
+      }[char]));
+    }
+
+    function renderHandoffSection(agent) {
+      return `
+        <section class="panel">
+          <h2>交接给下一位 Agent 的材料包</h2>
+          <p class="explain">我将把以下材料交接给「${agent.downstream}」，下游 Agent 会基于这些材料继续处理。</p>
+          <div class="handoff-list">
+            ${agent.handoff.map((item) => `<div class="handoff-item">${item}</div>`).join("")}
+          </div>
+        </section>
+      `;
+    }
+
+    function renderExceptionCard(agent) {
+      return renderCurrentRisk(agent.id);
+    }
+
+    function renderPhaseStrip(agent, state) {
+      return `
+        <section class="panel phase-strip" style="--accent:${agent.accent}">
+          <h2>${agent.name}<span>| ${agent.role}</span></h2>
+          <dl>
+            <dt>本阶段任务</dt><dd>${agent.task}。</dd>
+            <dt>本阶段目标</dt><dd>${agent.goal}</dd>
+            <dt>当前状态</dt><dd><span class="status-tag ${statusClass(state.status)}">${state.status}</span></dd>
+            <dt>本阶段产出</dt><dd>${agent.output}。</dd>
+          </dl>
+          <div class="capability-tags">
+            ${(agentExpertise[agent.id]?.tags || []).map((tag) => `<span class="tag">${tag}</span>`).join("")}
+          </div>
+        </section>
+      `;
+    }
+
+    function renderStageConclusion(agentId) {
+      const conclusion = stageConclusions[agentId];
+      if (!conclusion) return "";
+      return `
+        <section class="panel">
+          <h2>本阶段结论</h2>
+          <div class="subgrid">
+            <div class="mini-card"><b>结论</b><span>${conclusion[0]}</span></div>
+            <div class="mini-card"><b>建议动作</b><span>${conclusion[1]}</span></div>
+            <div class="mini-card"><b>是否需要介入</b><span>${conclusion[2]}</span></div>
+          </div>
+        </section>
+      `;
+    }
+
+    function assetLabel(agentId) {
+      return {
+        planning: "查看研究设计书",
+        collecting: "查看来源库",
+        structuring: "查看竞品知识库",
+        comparing: "查看洞察工作台",
+        writing: "查看报告初稿",
+        quality: "查看质检审计表"
+      }[agentId] || "查看本 Agent 交付物";
+    }
+
+    function renderAgentAssetEntry(agentId) {
+      return `
+        <section class="panel">
+          <h2>查看本 Agent 交付物</h2>
+          <p class="explain">本阶段强产物可单独打开、复制，并作为下游 Agent 的输入材料。</p>
+          <div class="button-row"><button class="btn subtle" type="button" data-agent-asset="${agentId}">${assetLabel(agentId)}</button></div>
+        </section>
+      `;
+    }
+
+    function openAgentAsset(agentId) {
+      if (agentId === "collecting") {
+        openSourceLibrary();
+        return;
+      }
+      const artifact = remoteState.artifacts[agentId];
+      const fallbackMap = {
+        planning: "研究设计书：竞品分类、分析维度、范围风险预判、信息采集任务包。",
+        structuring: "竞品知识库：统一 Schema、字段完成度、缺失字段、冲突字段和字段可信度。",
+        comparing: "洞察工作台：多维度对比矩阵、关键发现、机会点优先级和分析风险。",
+        writing: "报告初稿：执行摘要、关键发现、机会点、证据链和风险披露。",
+        quality: "质检审计表：来源完整性、字段一致性、结论支撑、风险披露和被驳回结论。"
+      };
+      const content = artifact
+        ? (artifact.content_type === "markdown" ? String(artifact.data || "") : JSON.stringify(artifact.data || {}, null, 2))
+        : fallbackMap[agentId];
+      openDrawer(assetLabel(agentId), `${agentName(agentId)} 交付物，可复制后用于后续材料流转。`, `
+        <section class="drawer-section">
+          <div class="button-row"><button class="btn subtle" type="button" data-copy-asset>复制交付物</button></div>
+          <pre id="assetContent" style="white-space:pre-wrap; overflow:auto">${escapeHtml(content || "当前暂无交付物。")}</pre>
+        </section>
+      `, "agentAsset", { agentId });
+    }
+
+    function agentName(agentId) {
+      return agents.find((item) => item.id === agentId)?.name || agentId || "当前 Agent";
+    }
+
+    function recommendRerunStage(feedbackType, agentId) {
+      if (feedbackType === "修改竞品范围") return "任务规划 Agent";
+      if (feedbackType === "补充资料链接") return "信息采集 Agent";
+      if (feedbackType === "调整分析维度") return "任务规划 Agent 或对比分析 Agent";
+      if (feedbackType === "修改报告重点") return "报告撰写 Agent";
+      if (feedbackType === "对某条结论提出反馈") return "对比分析 Agent 或质检审查 Agent";
+      if (feedbackType === "要求重新运行本 Agent") return agentName(agentId);
+      return agentName(agentId);
+    }
+
+    function recommendRerunFrom(feedbackType, agentId) {
+      if (feedbackType === "修改竞品范围") return "planning";
+      if (feedbackType === "补充资料链接") return "collecting";
+      if (feedbackType === "调整分析维度") return "comparing";
+      if (feedbackType === "修改报告重点") return "writing";
+      if (feedbackType === "对某条结论提出反馈") return "comparing";
+      if (feedbackType === "要求重新运行本 Agent") return agentId || "comparing";
+      return "comparing";
+    }
+
+    function currentVersion() {
+      return remoteState.currentVersion || remoteState.result?.current_version || remoteState.result?.version_id || "V1";
+    }
+
+    function feedbackCounts() {
+      const records = remoteState.feedback.length ? remoteState.feedback : localFeedbacks;
+      return {
+        total: records.length,
+        applied: records.filter((item) => item.status === "applied" || item.version_id).length,
+        pending: records.filter((item) => !(item.status === "applied" || item.version_id)).length
+      };
+    }
+
+    function runModeLabel() {
+      if (!remoteState.runId && runtime.progress === 0) return "未运行：填写任务后点击开始分析。";
+      if (remoteState.runMode === "real") return "真实 API mode 已运行：当前结果来自后端 output 和 logs，并基于真实搜索 API / LLM API 生成。";
+      return "Demo mode 已运行：当前使用本地示例资料包完成流程，来源链接和抓取时间用于展示结构，不代表真实网页引用。";
+    }
+
+    function currentPageId() {
+      return document.querySelector(".page.active")?.id || "home";
+    }
+
+    function refreshCurrentPage() {
+      const page = currentPageId();
+      renderAll();
+      document.querySelectorAll(".page").forEach((el) => el.classList.toggle("active", el.id === page));
+      document.querySelectorAll(".nav-pill").forEach((el) => el.classList.toggle("active", el.dataset.page === page));
+      updateTopStatus(page);
+    }
+
+    function addLocalFeedbackRecord(agentId, feedbackType, message) {
+      const rerunFrom = recommendRerunFrom(feedbackType, agentId);
+      const record = {
+        feedback_id: `F_LOCAL_${localFeedbacks.length + 1}`,
+        version_id: "",
+        timestamp: new Date().toLocaleString("zh-CN", { hour12: false }),
+        agent_id: agentId,
+        agent_name: agentName(agentId),
+        feedback_type: feedbackType,
+        message,
+        status: "recorded",
+        affected_stage: recommendRerunStage(feedbackType, agentId),
+        rerun_from: rerunFrom
+      };
+      localFeedbacks.push(record);
+      return record;
+    }
+
+    function renderFeedbackRecords(agentId = "") {
+      const records = agentId ? localFeedbacks.filter((item) => item.agent_id === agentId) : localFeedbacks;
+      if (!records.length) return `<p class="explain">暂无修改意见记录。</p>`;
+      return `<div class="feedback-history">${records.map((item) => `
+        <div class="feedback-record">
+          <b>${item.feedback_id || item.version_id || "本地记录"}｜${item.feedback_type}</b>
+          <div>修改内容：${item.message}</div>
+          <div>记录时间：${item.timestamp || item.created_at || "刚刚"}</div>
+          <div>影响阶段：建议从 ${item.affected_stage || agentName(item.rerun_from || recommendRerunFrom(item.feedback_type, item.agent_id))} 重新运行</div>
+          <div>当前状态：${item.status === "applied" ? `已进入 ${item.version_id}` : "已记录，尚未重跑"}</div>
+          ${item.status !== "applied" ? `<button class="btn subtle" type="button" data-rerun-feedback="${item.feedback_id || ""}" data-rerun-from="${item.rerun_from || recommendRerunFrom(item.feedback_type, item.agent_id)}" data-rerun-agent="${item.agent_id}">从${agentName(item.rerun_from || recommendRerunFrom(item.feedback_type, item.agent_id))}重新运行，生成下一版</button>` : ""}
+        </div>
+      `).join("")}</div>`;
+    }
+
+    function renderLocalAgentNote(agentId) {
+      const records = localFeedbacks.filter((item) => item.agent_id === agentId);
+      const notes = localPendingNotes.filter((item) => item.agentId === agentId);
+      if (!records.length && !notes.length) return "";
+      return `
+        <section class="panel">
+          <div class="local-note">
+            当前结果基于原始运行产物；你已记录 ${records.length + notes.length} 条本地意见，后续重跑时将从对应阶段重新处理。
+            ${notes.length ? `<br>已记录待确认项：${notes.map((item) => item.message).join("；")}` : ""}
+          </div>
+        </section>
+      `;
+    }
+
+    function focusFeedbackPanel(agentId, feedbackType = "补充资料链接", message = "", placeholder = "") {
+      const typeEl = document.getElementById(`feedbackType-${agentId}`);
+      const messageEl = document.getElementById(`feedbackMessage-${agentId}`);
+      if (typeEl) typeEl.value = feedbackType;
+      if (messageEl) {
+        if (placeholder) messageEl.placeholder = placeholder;
+        if (message) messageEl.value = message;
+        messageEl.focus();
+        messageEl.scrollIntoView({ behavior: "smooth", block: "center" });
+      }
+    }
+
+    function handleDrawerAction(action, context = "") {
+      const agentId = currentDrawerState?.meta?.agentId || (agents.some((agent) => agent.id === currentPageId()) ? currentPageId() : "planning");
+      if (/来源库|打开来源库|筛选低可信来源/.test(action)) {
+        openSourceLibrary(action === "筛选低可信来源" ? { credibility: "低" } : {});
+        return;
+      }
+      if (/补充资料链接|返回采集补充价格页/.test(action)) {
+        focusFeedbackPanel(agentId, "补充资料链接", "", "请粘贴官网、文档、价格页、评论页或其他公开链接。");
+        setDrawerFeedback("已定位到右侧修改面板。请粘贴官网、文档、价格页、评论页或其他公开链接。");
+        return;
+      }
+      if (/待确认|资料不足|价格待确认/.test(action)) {
+        const message = `${context || "当前字段 / 结论"}：${action}`;
+        localPendingNotes.push({ agentId, message, timestamp: new Date().toISOString() });
+        setDrawerFeedback(`已将该字段 / 结论标记为待确认：${message}`);
+        refreshCurrentPage();
+        renderDrawerState(currentDrawerState);
+        setDrawerFeedback(`已将该字段 / 结论标记为待确认：${message}`);
+        return;
+      }
+      if (/风险边界|保留风险/.test(action)) {
+        const message = `${context || "当前结论"}：保留风险边界`;
+        localRiskRecords.push({ message, scope: agentName(agentId), severity: "中", suggestion: "进入最终报告风险清单，后续重跑时补充来源或弱化表达。", timestamp: new Date().toLocaleString("zh-CN", { hour12: false }) });
+        setDrawerFeedback("已将该风险边界加入最终报告风险清单。");
+        refreshCurrentPage();
+        renderDrawerState(currentDrawerState);
+        setDrawerFeedback("已将该风险边界加入最终报告风险清单。");
+        return;
+      }
+      if (/删除该竞品|标记为参照竞品|降低权重|降低结论权重|继续保留但降低权重/.test(action)) {
+        const feedbackType = /结论/.test(action) ? "对某条结论提出反馈" : "修改竞品范围";
+        const record = addLocalFeedbackRecord(agentId, feedbackType, `${context || "当前对象"}：${action}`);
+        setDrawerFeedback(`当前版本已记录该修改意见（${record.feedback_id}），建议从 ${record.affected_stage} 重新运行。`);
+        refreshCurrentPage();
+        renderDrawerState(currentDrawerState);
+        setDrawerFeedback(`当前版本已记录该修改意见（${record.feedback_id}），建议从 ${record.affected_stage} 重新运行。请在右侧修改意见记录中点击“重新运行，生成下一版”。`);
+        return;
+      }
+      const record = addLocalFeedbackRecord(agentId, "对某条结论提出反馈", `${context || "当前上下文"}：${action}`);
+      setDrawerFeedback(`已记录修改意见（${record.feedback_id}）：${action}`);
+      refreshCurrentPage();
+      renderDrawerState(currentDrawerState);
+      setDrawerFeedback(`已记录修改意见（${record.feedback_id}）：${action}`);
+    }
+
+    function splitTaskList(value) {
+      return (value || "").split(/[、,\n]/).map((item) => item.trim()).filter(Boolean);
+    }
+
+    function currentCompetitors() {
+      return splitTaskList(getTaskValues().rivals);
+    }
+
+    function renderMetricsPanel(agentId) {
+      const competitors = currentCompetitors();
+      const dimensions = splitTaskList(getTaskValues().focus);
+      const hasReference = competitors.some((item) => /notion/i.test(item));
+      const directCount = Math.max(0, competitors.length - (hasReference ? 1 : 0));
+      const referenceCount = hasReference ? 1 : 0;
+      const metrics = {
+        planning: [
+          ["竞品数量", competitors.length || 4, "建议控制在 3-5 个"],
+          ["分析维度数量", dimensions.length || 8, "维度过多会稀释结论"],
+          ["范围风险等级", competitors.length > 5 ? "高" : hasReference ? "中" : "低", "含跨品类参照时需标注"],
+          ["直接竞品数量", directCount || 3, "参与核心横向评分"],
+          ["参照竞品数量", referenceCount || 1, "只做启发，不做硬比较"]
+        ],
+        collecting: [
+          ["来源总数", 25, "官网、文档、价格页和评论"],
+          ["平均来源覆盖率", "85%", "4 个竞品平均"],
+          ["官方来源占比", "44%", "可作为强证据"],
+          ["低可信来源数量", 3, "仅用于弱信号"],
+          ["信息缺口数量", 5, "进入结构化时标记"]
+        ],
+        structuring: [
+          ["Schema 完成率", "82%", "核心字段整体可比较"],
+          ["缺失字段数量", 7, "集中在价格和用户反馈"],
+          ["冲突字段数量", 2, "价格口径、版本边界"],
+          ["高可信字段数量", 18, "来自官方或帮助文档"],
+          ["待确认字段数量", 6, "后续仅做弱判断"]
+        ],
+        comparing: [
+          ["关键发现数量", 5, "已进入报告候选"],
+          ["机会点数量", 4, "按价值和难度排序"],
+          ["高可信机会点", 2, "可优先验证"],
+          ["平均优先级分数", "78", "满分 100"],
+          ["分析风险数量", 3, "需保守表达"]
+        ],
+        writing: [
+          ["章节完整度", "89%", "9 个章节已有初稿"],
+          ["核心发现数量", 5, "均保留证据入口"],
+          ["证据链覆盖率", "76%", "部分反馈样本偏弱"],
+          ["风险披露数量", 5, "写入报告风险章节"],
+          ["待质检结论数量", 4, "交给质检审查"]
+        ],
+        quality: [
+          ["质检总分", 86, "有条件通过"],
+          ["通过项数量", 7, "来源、字段、结构通过"],
+          ["问题数量", 3, "需弱化或说明边界"],
+          ["强结论驳回数量", 1, "价格高低判断"],
+          ["需回退问题数量", 1, "可局部回采"]
+        ]
+      }[agentId];
+      const agent = agents.find((item) => item.id === agentId);
+      return `
+        <section class="panel" style="--accent:${agent.accent}">
+          <h2>本阶段关键数字</h2>
+          <p class="explain">这些数字帮助判断当前阶段的分析质量和是否需要用户介入。</p>
+          <div class="metric-grid">
+            ${metrics.map(([label, value, note]) => `
+              <button class="metric-card" type="button" data-metric-agent="${agentId}" data-metric-label="${label}" data-metric-value="${value}"><b>${value}</b><span>${label}</span><small>${note}</small></button>
+            `).join("")}
+          </div>
+        </section>
+      `;
+    }
+
+    function renderCoreChart(agentId) {
+      const competitorBars = [
+        ["直接竞品", 75, "#3157d5"],
+        ["参照竞品", 25, "#b46b08"]
+      ].map(([name, value, color]) => `
+        <div class="bar-row" style="--accent:${color}">
+          <span>${name}</span><div class="bar-bg"><div class="bar" style="--value:${value}%"></div></div><b>${value}%</b>
+        </div>
+      `).join("");
+      const coverageBars = sourceCoverage.map(([name, value, color]) => `
+        <div class="bar-row" style="--accent:${color}">
+          <span>${name}</span><div class="bar-bg"><div class="bar" style="--value:${value}%"></div></div><b>${value}%</b>
+        </div>
+      `).join("");
+      const completionRows = products.map((product, idx) => `
+        <tr>
+          <td><b>${product}</b></td>
+          <td class="${idx === 3 ? "cell-mid" : "cell-ok"}">${idx === 3 ? "参照" : "完整"}</td>
+          <td class="${idx === 1 ? "cell-mid" : "cell-ok"}">${idx === 1 ? "部分" : "完整"}</td>
+          <td class="${idx === 0 ? "cell-mid" : "cell-ok"}">${idx === 0 ? "待确认" : "完整"}</td>
+          <td class="${idx === 3 ? "cell-miss" : "cell-mid"}">${idx === 3 ? "缺失" : "部分"}</td>
+        </tr>
+      `).join("");
+      const opportunityRows = [
+        ["会议待办自动沉淀", 90, "低", "高", "P0", "访谈 5 个重度会议用户"],
+        ["跨工具纪要同步", 82, "中", "中高", "P1", "验证主流文档入口"],
+        ["企业知识库问答", 74, "高", "中", "P2", "补充企业知识库案例"],
+        ["多语言实时协作", 58, "高", "低", "P3", "暂不进入第一阶段"]
+      ].map((row) => `<tr>${row.map((cell, index) => `<td>${index === 0 ? `<b>${cell}</b>` : cell}</td>`).join("")}</tr>`).join("");
+      const reportProgress = [
+        ["执行摘要", 100, "#3157d5"],
+        ["竞品概览", 92, "#0f91b8"],
+        ["多维度对比", 88, "#16845b"],
+        ["机会点", 84, "#7b4ce3"],
+        ["风险与质检", 78, "#b46b08"]
+      ].map(([name, value, color]) => `
+        <div class="bar-row" style="--accent:${color}">
+          <span>${name}</span><div class="bar-bg"><div class="bar" style="--value:${value}%"></div></div><b>${value}%</b>
+        </div>
+      `).join("");
+      const qualityRows = [
+        ["来源完整性", "通过", "公开资料覆盖主要对象", "保留腾讯会议场景缺口"],
+        ["字段一致性", "通过", "Schema 口径统一", "价格字段弱判断"],
+        ["结论支撑", "通过", "机会点可追溯", "反馈样本不做定量"],
+        ["推断跳跃", "需修订", "价格高低结论过强", "改成公开价格线索"]
+      ].map((row) => `<tr>${row.map((cell, index) => `<td class="${cell === "通过" ? "cell-ok" : cell === "需修订" ? "cell-mid" : ""}">${index === 0 ? `<b>${cell}</b>` : cell}</td>`).join("")}</tr>`).join("");
+      const charts = {
+        planning: `
+          <h2>本阶段核心图表：范围收敛漏斗图</h2>
+          <p class="explain">用户可以判断任务范围是否过大，以及哪些竞品只适合作参照。</p>
+          <div class="funnel">
+            <div class="funnel-step" style="--w:100%; --c:#3157d5"><span>候选市场</span><small>${getTaskValues().track || "目标赛道"}</small></div>
+            <div class="funnel-step" style="--w:82%; --c:#0f91b8"><span>可公开调研对象</span><small>资料可采集</small></div>
+            <div class="funnel-step" style="--w:64%; --c:#16845b"><span>直接竞品</span><small>参与核心比较</small></div>
+            <div class="funnel-step" style="--w:42%; --c:#b46b08"><span>参照竞品</span><small>跨品类启发</small></div>
+          </div>
+          <div class="bar-chart" style="margin-top:16px">${competitorBars}</div>
+        `,
+        collecting: `
+          <h2>本阶段核心图表：来源覆盖柱状图</h2>
+          <p class="explain">覆盖率越高，越能支撑后续结构化和横向比较。</p>
+          <div class="bar-chart">${coverageBars}</div>
+        `,
+        structuring: `
+          <h2>本阶段核心图表：Schema 字段完成度矩阵</h2>
+          <p class="explain">用户可以判断哪些字段可以放心比较，哪些只能弱判断。</p>
+          <table class="matrix"><thead><tr><th>竞品</th><th>定位</th><th>功能</th><th>价格</th><th>用户反馈</th></tr></thead><tbody>${completionRows}</tbody></table>
+        `,
+        comparing: `
+          <h2>本阶段核心图表：机会点优先级表</h2>
+          <p class="explain">机会点按价值、难度、可信度和下一步验证方式排序。</p>
+          <table class="matrix"><thead><tr><th>机会点</th><th>价值评分</th><th>实现难度</th><th>可信度</th><th>优先级</th><th>下一步验证</th></tr></thead><tbody>${opportunityRows}</tbody></table>
+        `,
+        writing: `
+          <h2>本阶段核心图表：报告结构完成进度</h2>
+          <p class="explain">用户可以判断报告是否完整，以及哪些章节还需要质检。</p>
+          <div class="bar-chart">${reportProgress}</div>
+        `,
+        quality: `
+          <h2>本阶段核心图表：质检清单表</h2>
+          <p class="explain">用户可以判断报告能不能交付，哪些结论需要弱化或回退。</p>
+          <table class="matrix"><thead><tr><th>检查项</th><th>状态</th><th>发现</th><th>建议处理</th></tr></thead><tbody>${qualityRows}</tbody></table>
+        `
+      };
+      return `<section class="panel">${charts[agentId]}</section>`;
+    }
+
+    function renderCurrentRisk(agentId) {
+      const risks = {
+        planning: {
+          title: "风险提示：Notion AI 与会议协作工具不完全同类",
+          risk: "当前竞品名单包含 Notion AI，它主要定位知识库与内容协作。",
+          reason: "它能提供知识库问答和写作能力，但不是典型会议协作工具。",
+          impact: "如果直接参与核心评分，会放大知识库问答能力，削弱会议流程闭环判断。",
+          advice: "将 Notion AI 标记为参照竞品，只用于启发，不参与会议场景核心评分。",
+          actions: ["标记为参照竞品", "删除该竞品"]
+        },
+        collecting: {
+          title: "风险提示：腾讯文档智能助手会议场景资料不足",
+          risk: "腾讯文档智能助手的公开资料更多指向文档协作，会议协作直接材料较少。",
+          reason: "当前来源中官网、帮助文档可用，但独立会议场景案例不足。",
+          impact: "后续不能把它与飞书妙记、钉钉智能会议做完全等价的会议场景比较。",
+          advice: "补充会议场景链接，或在结构化阶段把会议场景字段标为中可信。",
+          actions: ["补充资料链接", "标记资料不足"]
+        },
+        structuring: {
+          title: "风险提示：价格口径不一致",
+          risk: "飞书、钉钉多按企业套件描述，Notion AI 更接近席位和 AI 附加能力口径。",
+          reason: "部分来源按企业套件，部分来源按 AI 增值能力，字段口径不统一。",
+          impact: "不能直接判断谁更贵或谁性价比更高。",
+          advice: "最终报告只写公开价格线索，不写绝对价格比较。",
+          actions: ["标记价格待确认", "返回采集补充价格页"]
+        },
+        comparing: {
+          title: "风险提示：Notion AI 不参与会议场景核心评分",
+          risk: "Notion AI 与其他竞品不完全同类。",
+          reason: "Notion AI 主要定位知识库与内容协作，不是典型会议协作工具。",
+          impact: "直接横向比较会放大知识库问答能力，削弱会议流程闭环判断。",
+          advice: "将 Notion AI 标记为跨品类参照对象，不参与会议场景核心评分。",
+          actions: ["标记为参照竞品", "降低结论权重"]
+        },
+        writing: {
+          title: "风险提示：价格结论需要弱化",
+          risk: "报告初稿中不能写“某竞品价格更高/更低”的强判断。",
+          reason: "价格来源存在企业套件、AI 增值能力、席位计费等不同口径。",
+          impact: "强行比较会让商业模式判断失真。",
+          advice: "改写为“公开价格线索不完全可比”，并把价格作为待确认字段。",
+          actions: ["调整报告重点", "查看证据链"]
+        },
+        quality: {
+          title: "风险提示：价格高低结论已被质检驳回",
+          risk: "“价格更优”这类强结论缺少同口径证据。",
+          reason: "价格字段没有统一到同一套餐、席位和 AI 权益范围。",
+          impact: "如果保留强判断，最终报告不适合交付。",
+          advice: "接受弱化建议，保留公开价格线索和不确定性。",
+          actions: ["回退修改", "保留风险并继续"]
+        }
+      }[agentId];
+      return `
+        <section class="panel">
+          <h2>当前风险提示</h2>
+          <div class="risk-card">
+            <b>${risks.title}</b>
+            <p><b>风险：</b>${risks.risk}</p>
+            <p><b>原因：</b>${risks.reason}</p>
+            <p><b>影响：</b>${risks.impact}</p>
+            <p><b>建议：</b>${risks.advice}</p>
+            <div class="button-row">
+              ${risks.actions.map((item) => `<button class="text-button" data-feedback-preset="${agentId}:${item}">${item}</button>`).join("")}
+            </div>
+          </div>
+        </section>
+      `;
+    }
+
+    function nextAdvice(agentId) {
+      return {
+        planning: "确认竞品范围是否合适，再进入信息采集。",
+        collecting: "查看来源覆盖和信息缺口，必要时补充资料链接。",
+        structuring: "确认字段口径，避免后续对比使用不同标准。",
+        comparing: "确认机会点和风险边界，再生成报告初稿。",
+        writing: "检查报告重点和证据链，再提交质检。",
+        quality: "处理质检建议，决定生成最终报告或回退补充。"
+      }[agentId] || "继续下一步。";
+    }
+
+    function renderActionPanel(agentId) {
+      const actions = {
+        planning: ["确认范围，开始采集", "collecting", ["修改竞品名单", "调整分析维度"]],
+        collecting: ["继续结构化处理", "structuring", ["补充资料链接", "重新采集某个竞品"]],
+        structuring: ["确认字段口径，进入对比分析", "comparing", ["标记字段待确认", "返回采集补充资料"]],
+        comparing: ["确认机会点，生成报告初稿", "writing", ["调整分析维度", "降低某条结论权重"]],
+        writing: ["提交质检", "quality", ["调整报告重点", "查看证据链"]],
+        quality: ["生成最终报告", "final", ["回退修改", "保留风险并继续"]]
+      }[agentId];
+      return `
+        <section class="panel action-panel">
+          <h2>用户下一步操作</h2>
+          <p class="explain">系统给出建议，但最终判断仍由你确认。选择一个动作继续。</p>
+          <div class="button-row">
+            <button class="btn primary" data-page="${actions[1]}">${actions[0]}</button>
+          </div>
+          <div class="button-row">
+            ${actions[2].map((item) => `<button class="text-button" data-feedback-preset="${agentId}:${item}">${item}</button>`).join("")}
+          </div>
+        </section>
+      `;
+    }
+
+    function renderProfessionalJudgment(agentId) {
+      const data = agentExpertise[agentId];
+      if (!data) return "";
+      return `
+        <section class="panel">
+          <h2>本 Agent 的专业判断</h2>
+          <p class="explain">这部分展示该 Agent 作为独立专家做出的判断，而不是简单流程说明。强产物：<b>${data.artifact}</b>。</p>
+          <ul class="expert-list">
+            ${data.judgments.map((item) => `<li>${item}</li>`).join("")}
+          </ul>
+          <div class="tag-row">
+            ${data.deliverables.map((item) => `<span class="tag good">${item}</span>`).join("")}
+          </div>
+        </section>
+      `;
+    }
+
+    function renderHandoffQuality(agentId) {
+      const data = agentExpertise[agentId];
+      if (!data) return "";
+      const isPlanning = agentId === "planning";
+      return `
+        <section class="panel">
+          <h2>${isPlanning ? "输入与交付摘要" : "交接质量摘要"}</h2>
+          <p class="explain">${isPlanning ? "任务规划 Agent 是协作链路的起点，负责把用户输入转化为后续 Agent 可执行的研究设计书。" : "每个 Agent 都基于上游结构化材料做专业处理，并把可交付中间产物交给下游。"}</p>
+          <div class="handoff-quality">
+            <div class="handoff-quality-card">
+              <b>${isPlanning ? "接收自用户输入" : "接收自上一位 Agent"}</b>
+              ${listHtml(data.handoffIn)}
+              <p><b>本 Agent 使用方式：</b>${data.use}</p>
+            </div>
+            <div class="handoff-quality-card">
+              <b>本 Agent 处理后交付</b>
+              ${listHtml(data.handoffOut)}
+              <p><b>对下一位 Agent 的影响：</b>${data.impact}</p>
+            </div>
+          </div>
+        </section>
+      `;
+    }
+
+    function renderMechanicsDetails(agent, body, side) {
+      return `
+        <details class="details-panel">
+          <summary>查看本 Agent 如何工作</summary>
+          <div class="details-panel-content">${renderCommonSections(agent)}</div>
+        </details>
+        <details class="details-panel">
+          <summary>查看交接材料</summary>
+          <div class="details-panel-content">${renderHandoffSection(agent)}</div>
+        </details>
+        <details class="details-panel">
+          <summary>查看补充风险说明</summary>
+          <div class="details-panel-content">${side || "<p class='explain'>暂无额外风险提示。</p>"}</div>
+        </details>
+        ${renderFallbackDetails(body)}
+        ${renderRawArtifactDetails(agent.id)}
+      `;
+    }
+
+    function renderRawArtifactDetails(agentId) {
+      const artifact = remoteState.artifacts[agentId];
+      if (!artifact) {
+        return `
+          <details class="details-panel">
+            <summary>查看原始产物</summary>
+            <div class="details-panel-content"><p class="explain">当前阶段还没有后端原始产物。启动并完成对应 Agent 后，这里会显示本阶段的原始 JSON 或 Markdown 内容。</p></div>
+          </details>
+        `;
+      }
+      if (artifact.content_type !== "json") {
+        return `
+          <details class="details-panel">
+            <summary>查看原始产物</summary>
+            <div class="details-panel-content"><pre style="white-space:pre-wrap; overflow:auto">${escapeHtml(String(artifact.data || ""))}</pre></div>
+          </details>
+        `;
+      }
+      return `
+        <details class="details-panel">
+          <summary>查看原始产物</summary>
+          <div class="details-panel-content"><pre style="white-space:pre-wrap; overflow:auto">${escapeHtml(JSON.stringify(artifact.data, null, 2))}</pre></div>
+        </details>
+      `;
+    }
+
+    function renderFeedbackPanel(agentId) {
+      return `
+        <div class="panel feedback-panel">
+          <h2>我想补充 / 修改</h2>
+          <p class="explain">当前版本会先记录你的修改意见，不会自动重跑 Agent。后续版本将支持从指定 Agent 重新运行。</p>
+          <label for="feedbackType-${agentId}">修改类型</label>
+          <select id="feedbackType-${agentId}">
+            <option>修改竞品范围</option>
+            <option>补充资料链接</option>
+            <option>调整分析维度</option>
+            <option>修改报告重点</option>
+            <option>对某条结论提出反馈</option>
+            <option>要求重新运行本 Agent</option>
+          </select>
+          <label for="feedbackMessage-${agentId}">补充说明</label>
+          <textarea id="feedbackMessage-${agentId}" placeholder="请输入你想补充或修改的内容，例如：删除 Notion AI、增加 Zoom AI Companion、重点比较价格策略、这条结论太强请改保守。"></textarea>
+          <div class="button-row">
+            <button class="btn" data-feedback-submit="${agentId}">记录修改意见</button>
+          </div>
+          <div class="feedback-status" id="feedbackStatus-${agentId}"></div>
+          <div class="feedback-history">
+            <h3 style="font-size:15px; margin-top:10px">修改意见记录</h3>
+            ${renderFeedbackRecords(agentId)}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderForbiddenClaimsTable() {
+      return `
+        <table class="matrix">
+          <thead><tr><th>原结论</th><th>为什么驳回</th><th>修正后表达</th><th>对应来源 / 字段</th><th>是否进入最终报告</th></tr></thead>
+          <tbody>
+            ${forbiddenClaims.map((item) => `
+              <tr>
+                <td><b>${item.original}</b></td>
+                <td>${item.reason}</td>
+                <td>${item.revised}</td>
+                <td>${item.source}</td>
+                <td>${item.final}</td>
+              </tr>
+            `).join("")}
+          </tbody>
+        </table>
+      `;
+    }
+
+    function renderBusinessDepthSections() {
+      const selectionRows = getClassification().map(([name, type, reason, included]) => `
+        <tr>
+          <td><b>${name}</b></td>
+          <td>${type}</td>
+          <td>${reason}</td>
+          <td>${included ? "是" : "否"}</td>
+          <td>${/Notion/i.test(name) ? "只作为知识沉淀参照，不参与会议场景核心评分。" : type === "弱直接竞品" ? "会议场景资料不足，核心评分需降权。" : "可参与核心评分，但价格和用户反馈仍需保守表达。"}</td>
+        </tr>
+      `).join("");
+      return `
+        <h2>3.1 竞品选择依据</h2>
+        <table class="matrix">
+          <thead><tr><th>竞品名称</th><th>类型</th><th>选择理由</th><th>是否参与核心评分</th><th>风险边界</th></tr></thead>
+          <tbody>${selectionRows}</tbody>
+        </table>
+
+        <h2>3.2 竞品优劣势总结</h2>
+        <table class="matrix">
+          <thead><tr><th>竞品</th><th>核心优势</th><th>主要短板</th><th>适合学习</th><th>不应照搬</th></tr></thead>
+          <tbody>${competitorStrengthRows.map((row) => `<tr>${row.map((cell, index) => `<td>${index === 0 ? `<b>${cell}</b>` : cell}</td>`).join("")}</tr>`).join("")}</tbody>
+        </table>
+      `;
+    }
+
+    function renderOpportunityStrategySections() {
+      return `
+        <h2>6.2 White Space / 空白机会</h2>
+        <div class="subgrid">
+          <div class="mini-card"><b>已经被充分覆盖</b><span>会议转写、智能摘要、基础纪要、单次会议内容整理。</span></div>
+          <div class="mini-card"><b>仍有差异化空间</b><span>会议结果进入任务流、跨会议主题追踪、跨工具同步、知识沉淀后的权限化问答。</span></div>
+          <div class="mini-card"><b>PM 判断</b><span>不要把摘要能力作为主卖点，优先把会后责任链做成可验证闭环。</span></div>
+          <div class="mini-card"><b>验证顺序</b><span>先验证 P0 待办沉淀，再验证跨会议主题聚合和轻量分享。</span></div>
+        </div>
+
+        <h2>6.4 产品决策卡</h2>
+        <table class="matrix">
+          <tbody>
+            <tr><td><b>机会点</b></td><td>会议待办自动沉淀</td></tr>
+            <tr><td><b>目标用户</b></td><td>高频跨部门会议组织者、项目经理、团队负责人。</td></tr>
+            <tr><td><b>核心场景</b></td><td>会后纪要整理、责任人分配、截止时间追踪、项目复盘。</td></tr>
+            <tr><td><b>竞品缺口</b></td><td>摘要能力普遍具备，但纪要到待办、责任人和截止日期的闭环仍可优化。</td></tr>
+            <tr><td><b>产品假设</b></td><td>如果系统能自动识别行动项并生成可编辑待办，用户会减少会后人工整理成本。</td></tr>
+            <tr><td><b>MVP 方案</b></td><td>会议纪要生成后，自动抽取待办事项、责任人和截止时间，用户一键确认并同步到任务系统。</td></tr>
+            <tr><td><b>验证指标</b></td><td>待办识别准确率、用户保留率、人工修改率、会后整理耗时下降比例、7 日内任务回访使用率。</td></tr>
+            <tr><td><b>暂缓条件</b></td><td>如果待办识别准确率低于可接受阈值，或用户大量删除系统生成任务，则暂缓规模化开发。</td></tr>
+          </tbody>
+        </table>
+      `;
+    }
+
+    function renderStrategyRecommendations() {
+      return `
+        <table class="matrix">
+          <thead><tr><th>章节</th><th>建议</th><th>原因</th><th>验证方式</th></tr></thead>
+          <tbody>
+            <tr><td><b>8.1 短期建议</b></td><td>会议待办自动沉淀</td><td>用户痛点明确，竞品有能力但闭环仍可优化。</td><td>用真实会议纪要验证待办识别准确率和人工修改率。</td></tr>
+            <tr><td><b>8.2 中期建议</b></td><td>跨工具纪要同步与轻量分享</td><td>大平台生态内连接强，独立产品可从跨平台流转切入。</td><td>验证用户最常用导出目标和二次编辑成本。</td></tr>
+            <tr><td><b>8.3 长期建议</b></td><td>跨会议主题聚合与权限化问答</td><td>价值高，但依赖足够会议数据和权限体系。</td><td>用连续项目会议生成主题时间线和问答样例。</td></tr>
+            <tr><td><b>8.4 暂不建议做的方向</b></td><td>只做会议转写或直接复制大平台组织生态</td><td>转写摘要同质化严重，组织生态能力难以复制。</td><td>除非已有高精度语音识别或自有组织入口，否则不进入 P0。</td></tr>
+          </tbody>
+        </table>
+      `;
+    }
+
+    function renderMetricDictionary() {
+      return `
+        <h2>9.3 指标口径说明 Metric Dictionary</h2>
+        <table class="matrix">
+          <thead><tr><th>指标名称</th><th>分子</th><th>分母</th><th>权重 / 口径</th><th>是否 demo 估算</th><th>风险说明</th></tr></thead>
+          <tbody>${metricDictionaryRows.map((row) => `<tr>${row.map((cell, index) => `<td>${index === 0 ? `<b>${cell}</b>` : cell}</td>`).join("")}</tr>`).join("")}</tbody>
+        </table>
+      `;
+    }
+
+    function renderFinalFeedbackRecords() {
+      return `
+        <h2>9.4 来源库与证据链</h2>
+        <p class="explain">关键发现均可通过“查看证据”打开证据链；完整来源可从来源库继续筛选和查看详情。</p>
+        <div class="button-row"><button class="btn subtle" type="button" data-open-source-library>打开来源库</button><button class="btn subtle" type="button" data-evidence-claim="C001">查看核心结论证据链</button></div>
+        <h2>9.5 用户修改意见记录</h2>
+        <p class="explain">以下意见尚未进入本次报告，仅作为下一次从指定 Agent 重跑时的输入。</p>
+        ${renderFeedbackRecords()}
+      `;
+    }
+
+    function renderLocalRiskRows() {
+      return localRiskRecords.map((item) => `
+        <tr><td><b>用户保留风险边界</b></td><td>${item.scope}｜${item.message}</td><td class="cell-mid">${item.severity}</td><td>${item.suggestion}</td></tr>
+      `).join("");
+    }
+
+    function sanitizeForbiddenClaims(report) {
+      let fixed = report || "";
+      let blocked = false;
+      forbiddenClaims.forEach((item) => {
+        const raw = item.original.replace(/。$/, "");
+        [item.original, raw].forEach((pattern) => {
+          if (pattern && fixed.includes(pattern)) {
+            blocked = true;
+            fixed = fixed.split(pattern).join(item.revised);
+          }
+        });
+      });
+      return { report: fixed, blocked };
+    }
+
+    function buildReportExportText() {
+      const base = remoteState.result?.final_report_markdown || document.getElementById("final")?.dataset.report || "";
+      const modePrefix = remoteState.result?.final_report_markdown
+        ? `当前报告版本：${currentVersion()}\n\n`
+        : `Demo mode：当前为本地示例报告，来源链接和抓取时间用于展示结构，不代表真实网页引用。\n当前报告版本：${currentVersion()}\n\n`;
+      const pending = (remoteState.feedback.length ? remoteState.feedback : localFeedbacks).filter((item) => !(item.status === "applied" || item.version_id));
+      const pendingText = pending.length
+        ? `\n\n## 用户修改意见说明\n以下用户修改意见尚未进入本报告：\n${pending.map((item) => `- ${item.feedback_id || "本地记录"}：${item.message}`).join("\n")}\n`
+        : "";
+      const sanitized = sanitizeForbiddenClaims(`${modePrefix}${base}${pendingText}`);
+      return sanitized.report;
+    }
+
+    function exportFilename() {
+      const version = currentVersion();
+      if (remoteState.runId && remoteState.runMode === "real") {
+        const day = new Date().toISOString().slice(0, 10).replace(/-/g, "");
+        return `竞品分析报告_real-run_${day}.md`;
+      }
+      if (version !== "V1") return `竞品分析报告_${version}_user-feedback.md`;
+      return `竞品分析报告_${version}_demo.md`;
+    }
+
+    function workspaceChrome(agentId, body, side = "") {
+      const agent = agents.find((item) => item.id === agentId);
+      const state = agentRuntime(agentId);
+      return `
+        <div class="breadcrumb">
+          <button data-page="home">协作流程</button>
+          <span>&gt;</span>
+          <span>${agent.name} 工作间</span>
+        </div>
+        <div class="workspace-grid" style="--accent:${agent.accent}">
+          <div class="content-stack">
+            ${renderPhaseStrip(agent, state)}
+            ${renderStageConclusion(agentId)}
+            ${renderAgentAssetEntry(agentId)}
+            ${renderLocalAgentNote(agentId)}
+            ${renderProfessionalJudgment(agentId)}
+            ${renderHandoffQuality(agentId)}
+            ${renderMetricsPanel(agentId)}
+            ${renderCoreChart(agentId)}
+            ${renderCurrentRisk(agentId)}
+            ${renderActionPanel(agentId)}
+            ${renderMechanicsDetails(agent, body, side)}
+          </div>
+          <aside class="side-stack">
+            ${renderFeedbackPanel(agentId)}
+          </aside>
+        </div>
+      `;
+    }
+
+    function renderPlanning() {
+      const task = getTaskValues();
+      const body = `
+        <section class="panel">
+          <h2>任务规划结果</h2>
+          <p class="explain">本 Agent 已将用户需求拆解为分析目标、竞品范围和分析维度。</p>
+          <div class="subgrid">
+            <div class="mini-card"><b>本次分析目标</b><span>围绕「${task.track}」形成可用于产品功能规划的竞品分析报告。</span></div>
+            <div class="mini-card"><b>报告用途</b><span>${task.purpose}</span></div>
+            <div class="mini-card"><b>推荐竞品范围</b><span>${task.rivals}</span></div>
+            <div class="mini-card"><b>需要补充的信息</b><span>建议补充目标用户群体、目标市场区域和预期报告篇幅。</span></div>
+          </div>
+        </section>
+        <section class="panel">
+          <h2>任务拆解 DAG 图</h2>
+          <p class="explain">从输入需求到可执行分析计划的拆解过程，先收窄范围，再并行定义分析维度与搜索策略。</p>
+          <div class="flow">
+            <div class="flow-node"><b>用户需求</b><span>分析 AI 会议协作工具赛道，用于功能规划。</span></div>
+            <div class="flow-node"><b>范围确认</b><span>锁定 4 个候选竞品，避免赛道过宽。</span></div>
+            <div class="flow-node"><b>维度定义</b><span>功能、价格、定位、反馈、商业模式和 AI 能力。</span></div>
+            <div class="flow-node"><b>交付计划</b><span>依次进入采集、结构化、分析、撰写和质检。</span></div>
+          </div>
+        </section>
+        <section class="panel">
+          <h2>本次分析维度</h2>
+          <p class="explain">分析维度以产品功能规划为目标，兼顾功能、商业化和用户反馈。</p>
+          <div class="dimension-list">
+            <div class="dimension-card"><b>功能能力</b><span>会议记录、摘要、任务沉淀、协作编辑。</span></div>
+            <div class="dimension-card"><b>价格策略</b><span>免费额度、企业版套餐、AI 能力计费方式。</span></div>
+            <div class="dimension-card"><b>产品定位</b><span>面向办公套件、知识库、会议场景或跨部门协作。</span></div>
+            <div class="dimension-card"><b>用户反馈</b><span>围绕准确率、稳定性、学习成本和生态连接。</span></div>
+            <div class="dimension-card"><b>商业模式</b><span>订阅、套件绑定、企业采购和增值能力。</span></div>
+          </div>
+        </section>
+        <section class="panel">
+          <h2>范围收敛漏斗图</h2>
+          <p class="explain">从宽泛赛道逐步收窄到本次可执行的竞品范围。</p>
+          <div class="funnel">
+            <div class="funnel-step" style="--w:100%; --c:#3157d5"><span>AI 办公工具</span><small>20+ 类产品</small></div>
+            <div class="funnel-step" style="--w:86%; --c:#0f91b8"><span>会议协作工具</span><small>10+ 类产品</small></div>
+            <div class="funnel-step" style="--w:68%; --c:#16845b"><span>具备会议记录与摘要能力</span><small>6 个重点对象</small></div>
+            <div class="funnel-step" style="--w:50%; --c:#7b4ce3"><span>本次示例竞品</span><small>4 个竞品</small></div>
+          </div>
+        </section>
+      `;
+      const side = `
+        <div class="risk-card">
+          <b>风险提示：竞品范围仍需确认</b>
+          <p>Notion AI 更偏知识库与内容生产，和会议协作工具不是完全同类。建议在报告中明确它作为“跨品类参照对象”。</p>
+        </div>
+        ${renderExceptionCard(agents.find((item) => item.id === "planning"))}
+        <div class="risk-card green">
+          <b>是否需要追问</b>
+          <p>当前示例任务可以继续执行。正式项目建议追问目标用户、重点市场和商业化侧重点。</p>
+        </div>
+        <div class="confirm-box">
+          <p>Human-in-the-loop：系统已经给出推荐竞品范围，但最终边界需要产品经理确认。</p>
+          <div class="button-row"><button class="btn primary" data-page="collecting">确认竞品范围，进入信息采集</button></div>
+        </div>
+      `;
+      document.getElementById("planning").innerHTML = workspaceChrome("planning", body, side);
+    }
+
+    function renderCollecting() {
+      const bars = sourceCoverage.map(([name, value, color]) => `
+        <div class="bar-row" style="--accent:${color}">
+          <span>${name}</span><div class="bar-bg"><div class="bar" style="--value:${value}%"></div></div><b>${value}%</b>
+        </div>
+      `).join("");
+      const cards = [
+        ["飞书妙记", "官网、产品页、帮助文档、更新日志、媒体报道", "价格页与企业采购信息需要二次确认", "高可信"],
+        ["腾讯文档智能助手", "官网、产品页、帮助文档、媒体报道、公开讨论", "独立会议场景资料较少", "中高可信"],
+        ["钉钉智能会议", "官网、产品页、帮助文档、更新日志、媒体报道、应用商店评论", "不同版本能力边界需核对", "高可信"],
+        ["Notion AI", "官网、价格页、帮助文档、更新日志、媒体报道、社交平台公开讨论", "中文办公会议场景案例有限", "中高可信"]
+      ].map(([name, sources, gap, trust]) => `
+        <article class="source-card">
+          <h3>${name}</h3>
+          <div class="tag-row">
+            ${sources.split("、").map((source) => `<span class="tag">${source}</span>`).join("")}
+            <span class="tag good">${trust}</span>
+          </div>
+          <div class="gap-strip">信息缺口：${gap}</div>
+        </article>
+      `).join("");
+      const body = `
+        <section class="panel">
+          <h2>公开资料包</h2>
+          <p class="explain">本 Agent 为每个竞品收集公开资料，并标记来源类型、可信度与缺失字段。</p>
+          <div class="source-cards">${cards}</div>
+        </section>
+        <section class="panel">
+          <h2>来源覆盖柱状图</h2>
+          <p class="explain">覆盖率越高，说明公开资料类型越完整，后续结论越容易被验证。</p>
+          <div class="bar-chart">${bars}</div>
+        </section>
+        <section class="panel">
+          <h2>来源可信度分布条</h2>
+          <p class="explain">重点不是资料数量，而是哪些资料能作为强证据，哪些只能作为用户反馈的弱信号。</p>
+          <div class="trust-stack">
+            <div class="trust-row"><span>官方来源</span><div class="trust-track"><div class="trust-fill" style="--value:44%; --c:#3157d5"></div></div><b>44%</b></div>
+            <div class="trust-row"><span>半官方来源</span><div class="trust-track"><div class="trust-fill" style="--value:24%; --c:#0f91b8"></div></div><b>24%</b></div>
+            <div class="trust-row"><span>第三方来源</span><div class="trust-track"><div class="trust-fill" style="--value:20%; --c:#7b4ce3"></div></div><b>20%</b></div>
+            <div class="trust-row"><span>用户评论</span><div class="trust-track"><div class="trust-fill" style="--value:12%; --c:#b46b08"></div></div><b>12%</b></div>
+          </div>
+        </section>
+      `;
+      const side = `
+        ${renderExceptionCard(agents.find((item) => item.id === "collecting"))}
+        <div class="risk-card">
+          <b>异常提示：公开信息不足</b>
+          <p>腾讯文档智能助手和 Notion AI 在“会议协作”场景的直接资料较少，需要在结构化处理阶段降低相关字段置信度。</p>
+        </div>
+        <div class="risk-card rose">
+          <b>是否需要回退</b>
+          <p>暂不需要回退。建议进入结构化处理 Agent，把信息缺口标记为待确认内容。</p>
+        </div>
+      `;
+      document.getElementById("collecting").innerHTML = workspaceChrome("collecting", body, side);
+    }
+
+    function renderStructuring() {
+      const completionRows = products.map((product, idx) => `
+        <tr>
+          <td><b>${product}</b></td>
+          <td class="cell-ok">完整</td>
+          <td class="${idx === 1 ? "cell-mid" : "cell-ok"}">${idx === 1 ? "部分" : "完整"}</td>
+          <td class="${idx === 3 ? "cell-mid" : "cell-ok"}">${idx === 3 ? "部分" : "完整"}</td>
+          <td class="${idx === 0 ? "cell-mid" : "cell-ok"}">${idx === 0 ? "需确认" : "完整"}</td>
+          <td class="${idx === 3 ? "cell-miss" : "cell-mid"}">${idx === 3 ? "缺失" : "部分"}</td>
+        </tr>
+      `).join("");
+      const heatCells = products.map((product, row) => `
+        <div class="heat-label">${product}</div>
+        ${fields.map((field, col) => {
+          const levels = [
+            [8, 18, 8, 34, 42],
+            [10, 46, 24, 30, 38],
+            [8, 16, 14, 28, 34],
+            [28, 22, 48, 16, 66]
+          ];
+          return `<div class="heat-cell" style="--level:${levels[row][col]}%">${field}</div>`;
+        }).join("")}
+      `).join("");
+      const body = `
+        <section class="panel">
+          <h2>资料到 Schema 字段的映射图</h2>
+          <p class="explain">系统先把不同来源映射到统一竞品知识 Schema，再进入对比分析，避免不同资料口径混在一起。</p>
+          <div class="schema-map">
+            <div class="schema-link"><b>官网产品页</b><span>产品定位 / 核心功能</span></div>
+            <div class="schema-link"><b>价格页</b><span>价格模式 / 商业模式</span></div>
+            <div class="schema-link"><b>帮助文档</b><span>使用场景 / AI 能力</span></div>
+            <div class="schema-link"><b>应用评论</b><span>用户反馈 / 痛点</span></div>
+            <div class="schema-link"><b>更新日志</b><span>版本变化 / 近期动态</span></div>
+          </div>
+        </section>
+        <section class="panel">
+          <h2>结构化竞品知识表</h2>
+          <p class="explain">本 Agent 将散乱资料整理为统一字段，便于后续对比分析。</p>
+          <table class="matrix">
+            <thead><tr><th>竞品</th><th>核心场景</th><th>AI 能力</th><th>协作方式</th><th>商业化线索</th></tr></thead>
+            <tbody>
+              <tr><td><b>飞书妙记</b></td><td>会议记录、转写、摘要</td><td>语音转文字、章节摘要、重点提炼</td><td>与飞书文档和会议协作连接</td><td>企业套件绑定，价格需结合组织版本确认</td></tr>
+              <tr><td><b>腾讯文档智能助手</b></td><td>文档生产与协作</td><td>内容生成、总结、改写、表格辅助</td><td>与腾讯文档在线协作连接</td><td>办公生态能力，会议场景商业化信息较少</td></tr>
+              <tr><td><b>钉钉智能会议</b></td><td>会议记录、摘要、待办沉淀</td><td>会议纪要、行动项识别、智能助手</td><td>与钉钉组织、会议和任务流程连接</td><td>企业协作套件与增值 AI 能力</td></tr>
+              <tr><td><b>Notion AI</b></td><td>知识库与内容协作</td><td>总结、写作、问答、知识库检索</td><td>与页面、数据库和团队空间连接</td><td>按席位和 AI 附加能力计费</td></tr>
+            </tbody>
+          </table>
+        </section>
+        <section class="panel">
+          <h2>字段完成情况</h2>
+          <p class="explain">Schema 字段完成度矩阵展示每个竞品在关键字段上的整理状态。</p>
+          <table class="matrix">
+            <thead><tr><th>竞品</th><th>功能</th><th>价格</th><th>定位</th><th>反馈</th><th>商业模式</th></tr></thead>
+            <tbody>${completionRows}</tbody>
+          </table>
+        </section>
+        <section class="panel">
+          <h2>缺失字段热力图</h2>
+          <p class="explain">颜色越深代表缺失越严重，需要在质检前补充或降低结论置信度。</p>
+          <div class="heatmap">
+            <div class="heat-label">竞品</div>
+            ${fields.map((field) => `<div class="heat-label">${field}</div>`).join("")}
+            ${heatCells}
+          </div>
+        </section>
+      `;
+      const side = `
+        ${renderExceptionCard(agents.find((item) => item.id === "structuring"))}
+        <div class="risk-card rose">
+          <b>冲突信息：价格口径不一致</b>
+          <p>部分来源按企业套件计费，部分来源按 AI 增值能力描述。建议报告中用“公开价格线索”而非精确价格结论。</p>
+        </div>
+        <div class="risk-card">
+          <b>待确认内容</b>
+          <p>应用商店评论样本量不足，用户反馈只能作为信号，不应作为定量满意度结论。</p>
+        </div>
+        <div class="confirm-box">
+          <p>Human-in-the-loop：字段口径会影响后续比较，建议产品经理确认价格、定位和用户反馈的表达边界。</p>
+          <div class="button-row"><button class="btn primary" data-page="comparing">确认字段口径，进入对比分析</button></div>
+        </div>
+      `;
+      document.getElementById("structuring").innerHTML = workspaceChrome("structuring", body, side);
+    }
+
+    function renderComparing() {
+      const abilityBars = [
+        ["飞书妙记", "84%", "#3157d5"],
+        ["腾讯文档智能助手", "72%", "#0f91b8"],
+        ["钉钉智能会议", "86%", "#16845b"],
+        ["Notion AI", "78%", "#7b4ce3"]
+      ].map(([name, value, color]) => `
+        <div class="bar-row" style="--accent:${color}">
+          <span>${name}</span><div class="bar-bg"><div class="bar" style="--value:${value}"></div></div><b>${value}</b>
+        </div>
+      `).join("");
+      const body = `
+        <section class="panel">
+          <h2>多维度对比矩阵</h2>
+          <p class="explain">本 Agent 基于结构化竞品知识表，对功能、价格、AI 能力、用户反馈和商业模式进行横向比较。</p>
+          <table class="matrix">
+            <thead><tr><th>维度</th><th>飞书妙记</th><th>腾讯文档智能助手</th><th>钉钉智能会议</th><th>Notion AI</th></tr></thead>
+            <tbody>
+              <tr><td><b>功能</b></td><td>会议转写与摘要成熟</td><td>文档智能更突出</td><td>会议到任务闭环突出</td><td>知识库写作与总结突出</td></tr>
+              <tr><td><b>价格</b></td><td>与企业套件关联</td><td>公开口径不完整</td><td>与组织协作套件关联</td><td>按席位与 AI 附加能力</td></tr>
+              <tr><td><b>AI 能力</b></td><td>会议内容理解强</td><td>文本生成和表格辅助强</td><td>行动项识别和组织流程强</td><td>知识问答和写作强</td></tr>
+              <tr><td><b>用户反馈</b></td><td>关注转写准确率</td><td>关注入口和场景连贯性</td><td>关注组织流程连接</td><td>关注英文生态和知识库体验</td></tr>
+              <tr><td><b>商业模式</b></td><td>企业办公套件驱动</td><td>办公生态驱动</td><td>企业组织协同驱动</td><td>订阅与 AI 增值驱动</td></tr>
+            </tbody>
+          </table>
+        </section>
+        <section class="panel">
+          <h2>机会点优先级象限图</h2>
+          <p class="explain">横轴表示实现难度，纵轴表示潜在价值，越靠左上越适合优先验证。</p>
+          <div class="quadrant">
+            <span class="axis-label axis-top">潜在价值高</span>
+            <span class="axis-label axis-bottom">潜在价值低</span>
+            <span class="axis-label axis-left">实现难度低</span>
+            <span class="axis-label axis-right">实现难度高</span>
+            <span class="point" style="--x:30%; --y:76%; --accent:#16845b">会议待办自动沉淀</span>
+            <span class="point" style="--x:44%; --y:66%; --accent:#3157d5">跨工具纪要同步</span>
+            <span class="point" style="--x:68%; --y:72%; --accent:#7b4ce3">企业知识库问答</span>
+            <span class="point" style="--x:70%; --y:36%; --accent:#b46b08">多语言实时协作</span>
+          </div>
+        </section>
+        <section class="panel">
+          <h2>会议场景适配度参考评分</h2>
+          <p class="explain">评分用于当前示例任务的相对展示，正式项目应替换为真实评价口径。</p>
+          <div class="bar-chart">${abilityBars}</div>
+        </section>
+        <section class="panel">
+          <h2>行业共性与关键差异</h2>
+          <div class="group-map">
+            <div class="group-box">
+              <h3>行业共性</h3>
+              <ul><li>AI 摘要已经成为基础能力。</li><li>协作套件内的上下文连接越来越关键。</li><li>公开价格口径普遍依赖企业版本。</li></ul>
+            </div>
+            <div class="group-box">
+              <h3>关键差异</h3>
+              <ul><li>钉钉更强调组织流程闭环。</li><li>飞书妙记更聚焦会议内容资产化。</li><li>Notion AI 更像跨品类知识库参照。</li></ul>
+            </div>
+          </div>
+        </section>
+      `;
+      const side = `
+        ${renderExceptionCard(agents.find((item) => item.id === "comparing"))}
+        <div class="risk-card">
+          <b>分析风险：结论需要注明边界</b>
+          <p>Notion AI 的会议场景不是主定位，不能直接与国内会议工具作完全等价比较。</p>
+        </div>
+        <div class="risk-card green">
+          <b>初步机会点</b>
+          <p>优先验证“会议待办自动沉淀”和“跨工具纪要同步”，两者价值高且实现路径相对清晰。</p>
+        </div>
+      `;
+      document.getElementById("comparing").innerHTML = workspaceChrome("comparing", body, side);
+    }
+
+    function renderWriting() {
+      const body = `
+        <section class="panel">
+          <h2>报告结构</h2>
+          <p class="explain">本 Agent 将分析过程组织为面向产品规划的报告初稿。</p>
+          <div class="tree">
+            <div class="tree-row"><div class="tree-node">执行摘要</div><div class="tree-leaves"><span class="leaf">赛道判断</span><span class="leaf">最重要发现</span><span class="leaf">优先机会点</span></div></div>
+            <div class="tree-row"><div class="tree-node">竞品概览</div><div class="tree-leaves"><span class="leaf">飞书妙记</span><span class="leaf">腾讯文档智能助手</span><span class="leaf">钉钉智能会议</span><span class="leaf">Notion AI</span></div></div>
+            <div class="tree-row"><div class="tree-node">对比分析</div><div class="tree-leaves"><span class="leaf">功能矩阵</span><span class="leaf">AI 能力</span><span class="leaf">商业模式</span><span class="leaf">用户反馈</span></div></div>
+            <div class="tree-row"><div class="tree-node">产品机会</div><div class="tree-leaves"><span class="leaf">会议待办沉淀</span><span class="leaf">跨工具同步</span><span class="leaf">知识库问答</span></div></div>
+            <div class="tree-row"><div class="tree-node">风险说明</div><div class="tree-leaves"><span class="leaf">价格口径</span><span class="leaf">样本不足</span><span class="leaf">跨品类参照</span></div></div>
+          </div>
+        </section>
+        <section class="panel">
+          <h2>核心发现</h2>
+          <div class="subgrid">
+            <div class="mini-card"><b>会议内容正在资产化</b><span>领先产品不只做转写，而是把会议内容沉淀到文档、任务和知识库。</span></div>
+            <div class="mini-card"><b>组织流程连接决定差异</b><span>会议之后的行动项、责任人和复盘路径，是产品价值延伸的关键。</span></div>
+            <div class="mini-card"><b>AI 能力从生成走向理解</b><span>摘要、重点提炼和问答需要结合上下文，单次生成已经不足以构成壁垒。</span></div>
+            <div class="mini-card"><b>价格比较需要保守表达</b><span>公开资料常按套件或企业版描述，不能直接得出精确价格高低。</span></div>
+          </div>
+        </section>
+        <section class="panel">
+          <h2>机会点证据链</h2>
+          <p class="explain">每个机会点都必须经过资料依据、结构化字段、分析判断和报告结论四步追溯。</p>
+          <div class="evidence-chain">
+            <div class="evidence-row"><div class="evidence-piece"><b>资料依据</b><br>飞书妙记和钉钉均强调会议纪要和行动项。</div><div class="evidence-piece"><b>结构化字段</b><br>核心功能 / AI 能力 / 协作方式</div><div class="evidence-piece"><b>分析判断</b><br>会议后流程闭环成为竞争重点。</div><div class="evidence-piece"><b>报告结论</b><br>优先验证会议待办自动沉淀。</div></div>
+            <div class="evidence-row"><div class="evidence-piece"><b>资料依据</b><br>公开反馈关注会议结果在文档、任务和知识库之间流转。</div><div class="evidence-piece"><b>结构化字段</b><br>使用场景 / 协作方式 / 用户痛点</div><div class="evidence-piece"><b>分析判断</b><br>跨工具搬运成本影响协作效率。</div><div class="evidence-piece"><b>报告结论</b><br>先支持主流文档入口同步。</div></div>
+            <div class="evidence-row"><div class="evidence-piece"><b>资料依据</b><br>Notion AI 强调知识库问答，但会议工具侧尚未充分闭环。</div><div class="evidence-piece"><b>结构化字段</b><br>AI 能力 / 知识沉淀 / 产品定位</div><div class="evidence-piece"><b>分析判断</b><br>长期知识问答有价值，但需要更多企业案例。</div><div class="evidence-piece"><b>报告结论</b><br>作为二阶段能力验证。</div></div>
+          </div>
+        </section>
+        <section class="panel">
+          <h2>报告初稿</h2>
+          <div class="report-preview">
+            <h3>执行摘要</h3>
+            <p>AI 会议协作工具的竞争焦点正在从“会议记录是否准确”转向“会议内容是否能进入组织工作流”。飞书妙记与钉钉智能会议在会议场景更直接，腾讯文档智能助手偏文档协作，Notion AI 可作为知识库和内容智能参照。</p>
+            <h3>机会点说明</h3>
+            <ul>
+              <li>优先验证会议待办自动沉淀，将纪要、责任人和截止时间直接进入任务系统。</li>
+              <li>建设跨工具纪要同步能力，降低会议内容在多个协作工具之间迁移的成本。</li>
+              <li>将长期会议记录沉淀为可问答知识库，但需要更多企业场景资料支撑。</li>
+            </ul>
+          </div>
+        </section>
+      `;
+      const side = `
+        ${renderExceptionCard(agents.find((item) => item.id === "writing"))}
+        <div class="risk-card">
+          <b>风险与信息缺口</b>
+          <p>报告初稿已保留价格口径、用户评论样本和跨品类参照的限制，等待质检审查 Agent 确认是否通过。</p>
+        </div>
+      `;
+      document.getElementById("writing").innerHTML = workspaceChrome("writing", body, side);
+    }
+
+    function renderQuality() {
+      const body = `
+        <section class="panel">
+          <h2>质检结果</h2>
+          <p class="explain">本 Agent 检查来源完整性、字段一致性、结论支撑关系和推断跳跃。</p>
+          <table class="matrix">
+            <thead><tr><th>检查项</th><th>状态</th><th>发现的问题</th><th>修改建议</th></tr></thead>
+            <tbody>
+              <tr><td><b>来源完整性检查</b></td><td class="cell-mid">需局部复核</td><td>腾讯文档智能助手会议场景资料偏少</td><td>在最终报告中标记为文档协作参照</td></tr>
+              <tr><td><b>字段一致性检查</b></td><td class="cell-ok">通过</td><td>主要字段已映射到统一口径</td><td>保留字段完成情况说明</td></tr>
+              <tr><td><b>结论支撑关系检查</b></td><td class="cell-ok">通过</td><td>机会点与来源、字段、对比分析能够对应</td><td>保留证据链</td></tr>
+              <tr><td><b>推断跳跃检查</b></td><td class="cell-mid">需修订</td><td>价格高低不能直接比较</td><td>改为“公开价格线索不完全可比”</td></tr>
+              <tr><td><b>报告一致性检查</b></td><td class="cell-ok">通过</td><td>报告章节与分析过程一致</td><td>可以输出最终报告</td></tr>
+            </tbody>
+          </table>
+        </section>
+        <section class="panel">
+          <h2>结论可信度评分图</h2>
+          <p class="explain">按结论支撑材料、字段完整性和是否存在跨品类比较进行分级。</p>
+          <div class="qc-score">
+            <div class="score-box"><b style="color:#16845b">7</b><span>高可信结论</span></div>
+            <div class="score-box"><b style="color:#3157d5">5</b><span>中可信结论</span></div>
+            <div class="score-box"><b style="color:#b46b08">2</b><span>低可信结论</span></div>
+            <div class="score-box"><b style="color:#c43d5e">3</b><span>待确认结论</span></div>
+          </div>
+        </section>
+        <section class="panel">
+          <h2>回退路径图</h2>
+          <p class="explain">如果质检不通过，应回退到对应 Agent 补充资料或修正结论。</p>
+          <div class="rollback">
+            <button class="rollback-step active" data-page="collecting"><b>回到信息采集 Agent</b><span>补充会议场景资料和公开评论样本。</span></button>
+            <button class="rollback-step active" data-page="structuring"><b>回到结构化处理 Agent</b><span>修正价格口径和字段置信度。</span></button>
+            <button class="rollback-step" data-page="comparing"><b>回到对比分析 Agent</b><span>调整跨品类竞品的比较边界。</span></button>
+            <button class="rollback-step" data-page="writing"><b>回到报告撰写 Agent</b><span>把风险提示写入最终报告。</span></button>
+          </div>
+        </section>
+        <section class="panel">
+          <h2>被驳回结论示例</h2>
+          <p class="explain">质检 Agent 不只打分，还会驳回缺少依据的强判断，并要求改成弱表述或回退补充资料。</p>
+          <div class="evidence-chain">
+            <div class="evidence-row">
+              <div class="evidence-piece"><b>原结论</b><br>腾讯文档智能助手用户体验较弱。</div>
+              <div class="evidence-piece"><b>质检意见</b><br>缺少足够用户评论或评分支撑。</div>
+              <div class="evidence-piece"><b>修正后</b><br>公开资料中会议场景信息较少，暂不宜直接判断用户体验强弱。</div>
+              <div class="evidence-piece"><b>处理方式</b><br>改为弱表述，并回退信息采集补充用户反馈样本。</div>
+            </div>
+          </div>
+        </section>
+        <section class="panel">
+          <h2>被禁止进入最终报告的结论</h2>
+          <p class="explain">以下强判断不能直接进入最终报告，只能以修正后表达、风险边界或信息缺口形式保留。</p>
+          ${renderForbiddenClaimsTable()}
+        </section>
+        <section class="panel">
+          <h2>当前报告风险等级条</h2>
+          <p class="explain">综合风险为中低。主要风险来自价格口径、样本不足和跨品类参照。</p>
+          <div class="risk-meter"><div class="meter-track"><div class="meter-pin" style="--pos:58%"></div></div></div>
+        </section>
+      `;
+      const side = `
+        ${renderExceptionCard(agents.find((item) => item.id === "quality"))}
+        <div class="risk-card green">
+          <b>是否通过质检</b>
+          <p>有条件通过。最终报告必须保留“公开资料限制”和“价格口径不可完全横比”的说明。</p>
+        </div>
+        <div class="risk-card">
+          <b>发现的问题</b>
+          <p>公开信息不足、来源信息冲突和结论边界都已经显性标注，不影响示例流程完整跑通。</p>
+        </div>
+        <div class="confirm-box">
+          <p>Human-in-the-loop：系统给出修改建议后，需要用户确认接受弱表述与风险边界，再生成最终报告。</p>
+          <div class="button-row"><button class="btn primary" data-page="final">接受修改建议，生成最终报告</button></div>
+        </div>
+      `;
+      document.getElementById("quality").innerHTML = workspaceChrome("quality", body, side);
+    }
+
+    function renderFinal() {
+      const task = getTaskValues();
+      const competitors = currentCompetitors();
+      const directCompetitors = competitors.filter((item) => !/notion/i.test(item));
+      const referenceCompetitors = competitors.filter((item) => /notion/i.test(item));
+      const dimensions = splitTaskList(task.focus);
+      const reportSections = [
+        "1. 执行摘要",
+        "2. 分析目标与范围",
+        "3. 竞品选择与概览",
+        "3.1 竞品选择依据",
+        "3.2 竞品优劣势总结",
+        "4. 竞争格局与定位",
+        "4.1 竞品类型分布",
+        "4.2 来源覆盖图",
+        "4.3 Schema 完成度矩阵",
+        "4.4 竞品定位图",
+        "4.5 价值曲线 / 多维能力曲线",
+        "5. 多维度对比",
+        "6. 关键发现与空白机会",
+        "6.1 关键发现",
+        "6.2 White Space / 空白机会",
+        "6.3 产品机会点优先级",
+        "6.4 产品决策卡",
+        "7. 风险与信息缺口",
+        "8. 初步建议",
+        "9. 质检结果与附录"
+      ];
+      const reportText = `# 竞品分析报告
+
+## 1. 执行摘要
+本次分析对象：${task.track}，候选竞品包括 ${competitors.join("、") || "待填写竞品"}。
+最重要的市场/产品发现：领先产品正在从单点功能竞争转向场景闭环、生态连接和可持续使用价值竞争。
+最优先的机会点：优先验证高频痛点中的流程闭环能力，并用真实用户场景验证价值。
+最大不确定性：公开资料在价格口径、用户反馈样本和近期动态上仍不完整。
+
+## 2. 分析目标与范围
+分析目的：${task.purpose || "支持产品规划和竞品判断"}。
+目标用户 / 使用场景：围绕目标赛道中的核心用户任务和关键使用场景展开。
+竞品选择理由：覆盖直接竞品、生态型竞品和跨品类参照对象。
+直接竞品：${directCompetitors.join("、") || "待确认"}。
+参照竞品：${referenceCompetitors.join("、") || "暂无"}。
+信息来源范围：${task.sources}。
+
+## 3. 竞品概览
+竞品概览需包含产品定位、目标用户、核心场景、核心功能、商业模式、可信度和信息缺口。
+竞品选择依据：直接竞品参与核心评分，弱直接竞品需降权，参照竞品只用于方向启发。
+竞品优劣势总结：报告需区分每个竞品适合学习的能力和不应照搬的能力。
+
+## 4. 多维度对比
+本次对比维度包括：${dimensions.join("、") || "功能能力、价格策略、用户反馈、商业模式"}。
+
+## 5. 关键发现
+每条发现都应包含支撑证据、涉及竞品、可信度和风险边界。
+
+## 6. 产品机会点
+机会点需要说明对应痛点、竞品缺口、价值判断、实现难度、优先级和下一步验证方式。
+White Space：会议转写、智能摘要、基础纪要已充分覆盖；会议结果进入任务流、跨会议主题追踪、跨工具同步和权限化问答仍有差异化空间。
+产品决策卡：P0 建议验证会议待办自动沉淀，目标用户为高频跨部门会议组织者、项目经理和团队负责人。
+
+## 7. 风险与信息缺口
+重点关注来源不足、价格口径冲突、用户反馈样本不足、近期动态缺失和跨品类比较风险。
+
+## 8. 初步建议
+短期建议：优先验证高价值、低难度的场景闭环。
+中期建议：补充生态集成和商业化验证。
+暂不建议：基于弱资料直接做价格高低或市场份额判断。
+指标口径：来源覆盖率、官方来源占比、Schema 完成率、证据链覆盖率、机会点优先级分数和质检总分均为 demo 估算，正式项目应按业务场景调整权重。
+
+## 9. 质检结果
+质检结论：有条件通过。强结论已弱化，不确定性已保留。
+被禁止进入最终报告的结论：腾讯文档智能助手用户体验较弱、Notion AI 会议能力不足、钉钉价格更优，均不得以原强判断进入最终报告。
+用户修改意见记录：本地记录只作为下一次重跑输入，尚未进入本次报告。`;
+      const hasRemoteReport = Boolean(remoteState.result?.final_report_markdown);
+      const staticReportOpen = hasRemoteReport
+        ? `<details class="panel" style="margin-top:18px; padding:0; overflow:hidden"><summary style="padding:18px 22px; cursor:pointer; font-weight:850; color:#3157d5">示例报告</summary><div style="padding:0 22px 22px">`
+        : "";
+      const staticReportClose = hasRemoteReport ? `</div></details>` : "";
+      const reportModeNote = hasRemoteReport
+        ? ""
+        : `<div class="risk-card" style="margin-top:18px"><b>示例报告</b><p>当前未读取到本次运行报告，下方展示示例报告。启动并完成分析后，本页会优先展示本次运行报告，复制和导出也会使用本次运行报告。</p></div>`;
+      const final = document.getElementById("final");
+      const activeReport = remoteState.result?.final_report_markdown || reportText;
+      const forbiddenCheck = sanitizeForbiddenClaims(activeReport);
+      final.innerHTML = `
+        <div class="final-layout">
+          <article class="final-report">
+            <span class="eyebrow" style="color:#3157d5; background:#e9efff; border-color:#d3dcff;">质检后最终报告</span>
+            <h1>竞品分析报告</h1>
+            <p>本报告基于任务规划、公开资料采集、结构化处理、对比分析、报告撰写和质检审查 6 个 Agent 的协作结果生成，可适配多数产品竞品分析场景。</p>
+            <div class="risk-card ${forbiddenCheck.blocked ? "rose" : "green"}" style="margin-top:18px">
+              <b>当前报告版本：${currentVersion()}</b>
+              <p>${runModeLabel()}</p>
+              <p>${forbiddenCheck.blocked ? "当前后端报告仍包含被质检驳回的强判断，复制和导出将自动使用修正后版本。" : "质检拦截规则已检查，原强判断不会进入当前导出版本。"}</p>
+            </div>
+            ${renderRemoteResultSection()}
+            ${reportModeNote}
+            <section class="panel" style="margin-top:18px">
+              <h2 style="margin-top:0; padding-top:0; border-top:0">报告章节顺序</h2>
+              <p class="explain">本页按固定 reportSections 顺序渲染，避免章节插入后编号错乱。</p>
+              <div class="tag-row">${reportSections.map((item) => `<span class="tag">${item}</span>`).join("")}</div>
+            </section>
+            <section class="panel" style="margin-top:18px">
+              <h2 style="margin-top:0; padding-top:0; border-top:0">管理层摘要</h2>
+              <div class="subgrid">
+                <div class="mini-card"><b>3 条关键结论</b><span>摘要能力同质化；竞争转向工作流连接；Notion AI 只做知识沉淀参照。</span></div>
+                <div class="mini-card"><b>3 个机会点</b><span>会议待办自动沉淀、跨会议主题聚合、多平台导出与分享。</span></div>
+                <div class="mini-card"><b>3 个主要风险</b><span>价格口径冲突、公开评论偏差、跨品类比较扭曲。</span></div>
+                <div class="mini-card"><b>下一阶段建议</b><span>建议进入 P0 原型验证，但先补充用户访谈和同口径价格资料。</span></div>
+              </div>
+            </section>
+
+            <section class="panel" style="margin-top:18px">
+              <h2 style="margin-top:0; padding-top:0; border-top:0">报告质量与研究可视化概览</h2>
+              <p class="explain">以下图表把竞品分类、来源覆盖、字段完成度、定位、机会点和质检问题放在同一页，便于快速判断研究质量。</p>
+              <div class="visual-grid">
+                <div class="visual-card">
+                  <h3>竞品类型分布图</h3>
+                  <div class="bar-chart">
+                    <div class="bar-row" style="--accent:#3157d5"><span>直接竞品</span><div class="bar-bg"><div class="bar" style="--value:50%"></div></div><b>2</b></div>
+                    <div class="bar-row" style="--accent:#0f91b8"><span>弱直接</span><div class="bar-bg"><div class="bar" style="--value:25%"></div></div><b>1</b></div>
+                    <div class="bar-row" style="--accent:#b46b08"><span>参照竞品</span><div class="bar-bg"><div class="bar" style="--value:25%"></div></div><b>1</b></div>
+                  </div>
+                </div>
+                <div class="visual-card">
+                  <h3>来源覆盖图</h3>
+                  <div class="bar-chart">${sourceCoverage.map(([name, value, color]) => `<div class="bar-row" style="--accent:${color}"><span>${name}</span><div class="bar-bg"><div class="bar" style="--value:${value}%"></div></div><b>${value}%</b></div>`).join("")}</div>
+                  <table class="matrix"><thead><tr><th>竞品</th><th>已覆盖来源类型</th></tr></thead><tbody>
+                    <tr><td>飞书妙记</td><td>产品页、帮助文档、更新日志、价格页、应用评论、媒体报道</td></tr>
+                    <tr><td>钉钉智能会议</td><td>官网、帮助文档、更新日志、价格页、应用评论、媒体报道</td></tr>
+                    <tr><td>腾讯文档智能助手</td><td>产品页、帮助文档、价格页、社交讨论、媒体报道、应用评论</td></tr>
+                    <tr><td>Notion AI</td><td>产品页、帮助文档、价格页、更新日志、应用评论、社交讨论、媒体报道</td></tr>
+                  </tbody></table>
+                </div>
+                <div class="visual-card">
+                  <h3>Schema 完成度矩阵</h3>
+                  <table class="matrix"><thead><tr><th>竞品</th><th>定位</th><th>功能</th><th>价格</th><th>反馈</th><th>动态</th></tr></thead><tbody>
+                    <tr><td>飞书妙记</td><td class="cell-ok">完整</td><td class="cell-ok">完整</td><td class="cell-mid">待确认</td><td class="cell-mid">部分</td><td class="cell-ok">完整</td></tr>
+                    <tr><td>腾讯文档智能助手</td><td class="cell-ok">完整</td><td class="cell-ok">完整</td><td class="cell-mid">部分</td><td class="cell-miss">不足</td><td class="cell-mid">部分</td></tr>
+                    <tr><td>钉钉智能会议</td><td class="cell-ok">完整</td><td class="cell-ok">完整</td><td class="cell-mid">待确认</td><td class="cell-mid">部分</td><td class="cell-ok">完整</td></tr>
+                    <tr><td>Notion AI</td><td class="cell-ok">完整</td><td class="cell-ok">完整</td><td class="cell-ok">完整</td><td class="cell-mid">部分</td><td class="cell-ok">完整</td></tr>
+                  </tbody></table>
+                </div>
+                <div class="visual-card">
+                  <h3>竞品定位图</h3>
+                  <p class="explain">横轴：生态集成程度；纵轴：场景闭环能力。</p>
+                  <div class="quadrant" style="height:260px">
+                    <span class="point" style="--x:36%; --y:66%; --accent:#3157d5">飞书妙记</span>
+                    <span class="point" style="--x:72%; --y:78%; --accent:#16845b">钉钉智能会议</span>
+                    <span class="point" style="--x:62%; --y:44%; --accent:#0f91b8">腾讯文档</span>
+                    <span class="point" style="--x:50%; --y:30%; --accent:#7b4ce3">Notion AI</span>
+                  </div>
+                </div>
+                <div class="visual-card">
+                  <h3>机会点优先级矩阵</h3>
+                  <p class="explain">横轴：实现难度；纵轴：潜在价值；标签体现可信度。</p>
+                  <div class="quadrant" style="height:260px">
+                    <span class="point" style="--x:34%; --y:78%; --accent:#16845b">P0 待办沉淀｜高</span>
+                    <span class="point" style="--x:48%; --y:68%; --accent:#3157d5">P1 主题聚合｜中</span>
+                    <span class="point" style="--x:30%; --y:58%; --accent:#0f91b8">P1 多平台分享｜中</span>
+                    <span class="point" style="--x:72%; --y:62%; --accent:#7b4ce3">P2 知识问答｜中</span>
+                  </div>
+                </div>
+                <div class="visual-card">
+                  <h3>质检问题严重度图</h3>
+                  <div class="bar-chart">
+                    <div class="bar-row" style="--accent:#c43d5e"><span>Critical</span><div class="bar-bg"><div class="bar" style="--value:0%"></div></div><b>0</b></div>
+                    <div class="bar-row" style="--accent:#b46b08"><span>Major</span><div class="bar-bg"><div class="bar" style="--value:40%"></div></div><b>2</b></div>
+                    <div class="bar-row" style="--accent:#3157d5"><span>Minor</span><div class="bar-bg"><div class="bar" style="--value:60%"></div></div><b>3</b></div>
+                    <div class="bar-row" style="--accent:#16845b"><span>已解决</span><div class="bar-bg"><div class="bar" style="--value:80%"></div></div><b>4</b></div>
+                  </div>
+                </div>
+              </div>
+              <div class="button-row"><button class="btn subtle" type="button" data-open-source-library>打开来源库</button></div>
+            </section>
+
+            ${staticReportOpen}
+            <h2>报告质量概览</h2>
+            <div class="metric-grid" style="--accent:#3157d5">
+              <button class="metric-card" type="button" data-metric-agent="collecting" data-metric-label="平均来源覆盖率" data-metric-value="85%"><b>85%</b><span>来源覆盖率</span><small>公开资料整体可支撑方向判断</small></button>
+              <button class="metric-card" type="button" data-metric-agent="structuring" data-metric-label="Schema 完成率" data-metric-value="82%"><b>82%</b><span>字段完成率</span><small>价格和用户反馈仍需确认</small></button>
+              <button class="metric-card" type="button" data-metric-agent="writing" data-metric-label="证据链覆盖率" data-metric-value="78%"><b>78%</b><span>结论可信度</span><small>强结论已保留风险边界</small></button>
+              <button class="metric-card" type="button" data-metric-agent="quality" data-metric-label="质检总分" data-metric-value="86"><b>86</b><span>质检分数</span><small>有条件通过</small></button>
+              <button class="metric-card" type="button" data-metric-agent="quality" data-metric-label="问题数量" data-metric-value="5"><b>5</b><span>保留风险</span><small>进入最终报告风险章节</small></button>
+            </div>
+
+            <h2>1. 执行摘要</h2>
+            <p><b>本次分析对象：</b>${task.track}。本报告围绕 ${competitors.join("、") || "候选竞品"} 进行公开资料分析。</p>
+            <p><b>最重要的市场/产品发现：</b>竞争焦点正在从单点功能对比转向场景闭环、生态连接和可持续使用价值。</p>
+            <p><b>最优先的机会点：</b>优先验证高频痛点中的流程闭环能力，并把机会点转化为可测试的产品假设。</p>
+            <p><b>最大不确定性：</b>价格口径、用户反馈样本和近期动态仍需补充，涉及这些字段的结论应保守表达。</p>
+
+            <h2>2. 分析目标与范围</h2>
+            <table class="matrix">
+              <tbody>
+                <tr><td><b>分析目的</b></td><td>${task.purpose}</td></tr>
+                <tr><td><b>目标用户 / 使用场景</b></td><td>围绕目标赛道中的核心用户任务和高频决策场景。</td></tr>
+                <tr><td><b>竞品选择理由</b></td><td>覆盖直接竞品、生态型竞品和跨品类参照对象。</td></tr>
+                <tr><td><b>直接竞品</b></td><td>${directCompetitors.join("、") || "待确认"}</td></tr>
+                <tr><td><b>参照竞品</b></td><td>${referenceCompetitors.join("、") || "暂无"}</td></tr>
+                <tr><td><b>信息来源范围</b></td><td>${task.sources}</td></tr>
+              </tbody>
+            </table>
+
+            <h2>3. 竞品选择与概览</h2>
+            <table class="matrix">
+              <thead><tr><th>竞品名称</th><th>产品定位</th><th>目标用户</th><th>核心场景</th><th>核心功能</th><th>商业模式</th><th>可信度</th><th>信息缺口</th></tr></thead>
+              <tbody>
+                <tr><td><b>飞书妙记</b></td><td>会议记录与内容沉淀</td><td>企业协作团队</td><td>会议记录、摘要、沉淀</td><td>转写、摘要、章节整理</td><td>企业套件关联</td><td class="cell-ok">高</td><td>企业价格细节</td></tr>
+                <tr><td><b>腾讯文档智能助手</b></td><td>文档协作智能助手</td><td>文档协作用户</td><td>文档生成与整理</td><td>生成、总结、表格辅助</td><td>办公生态关联</td><td class="cell-mid">中高</td><td>会议场景资料</td></tr>
+                <tr><td><b>钉钉智能会议</b></td><td>组织协同会议助手</td><td>企业组织团队</td><td>会议到任务闭环</td><td>纪要、行动项、组织连接</td><td>企业协作套件</td><td class="cell-ok">高</td><td>版本能力边界</td></tr>
+                <tr><td><b>Notion AI</b></td><td>知识库与内容协作</td><td>知识工作者</td><td>知识库问答与写作</td><td>问答、总结、写作</td><td>订阅与 AI 增值</td><td class="cell-mid">中高</td><td>跨品类可比性</td></tr>
+              </tbody>
+            </table>
+            ${renderBusinessDepthSections()}
+
+            <h2>4. 竞争格局与定位</h2>
+            <div class="subgrid">
+              <div class="mini-card"><b>4.1 竞品类型分布</b><span>飞书妙记、钉钉智能会议为直接竞品；腾讯文档智能助手弱直接；Notion AI 为参照竞品。</span></div>
+              <div class="mini-card"><b>4.2 来源覆盖图</b><span>平均来源覆盖率约 85%，腾讯文档会议场景资料仍需补充。</span></div>
+              <div class="mini-card"><b>4.3 Schema 完成度矩阵</b><span>功能和 AI 能力字段完成度较高，价格和用户反馈字段需弱判断。</span></div>
+              <div class="mini-card"><b>4.4 / 4.5 定位与价值曲线</b><span>钉钉偏组织闭环，飞书偏内容资产化，Notion AI 偏知识沉淀。</span></div>
+            </div>
+
+            <h2>5. 多维度对比</h2>
+            <table class="matrix">
+              <thead><tr><th>维度</th><th>飞书妙记</th><th>腾讯文档智能助手</th><th>钉钉智能会议</th><th>Notion AI</th><th>判断</th></tr></thead>
+              <tbody>
+                <tr><td><b>功能能力</b></td><td>会议转写与摘要成熟</td><td>文档生成突出</td><td>任务闭环突出</td><td>知识库问答突出</td><td>流程闭环是关键差异</td></tr>
+                <tr><td><b>价格策略</b></td><td>企业套件口径</td><td>公开口径不完整</td><td>组织套件口径</td><td>席位和 AI 附加能力</td><td>不能直接比高低</td></tr>
+                <tr><td><b>AI 能力</b></td><td>会议内容理解</td><td>文本生成和表格辅助</td><td>行动项识别</td><td>知识问答和写作</td><td>能力强项不同</td></tr>
+                <tr><td><b>用户反馈</b></td><td>关注准确率</td><td>关注入口连贯性</td><td>关注组织连接</td><td>关注知识库体验</td><td>样本不足，仅作信号</td></tr>
+                <tr><td><b>商业模式</b></td><td>办公套件驱动</td><td>办公生态驱动</td><td>企业协同驱动</td><td>订阅增值驱动</td><td>生态绑定影响转化</td></tr>
+              </tbody>
+            </table>
+
+            <h2>6. 关键发现与空白机会</h2>
+            <h3>6.1 关键发现</h3>
+            <div class="trace-grid">
+              <article class="trace-card" style="--accent:#16845b">
+                <h3>发现：会议摘要本身已经难以形成差异，竞争点转向摘要后的工作流连接</h3>
+                <p><b>为什么重要：</b>谁能把会议内容自动沉淀为待办、责任人、项目文档和可检索知识，谁更可能形成长期使用黏性。</p>
+                <p><b>支撑证据：</b>飞书妙记与钉钉智能会议均公开强调会议纪要、摘要和行动项相关能力。</p>
+                <p><b>涉及竞品：</b>飞书妙记、钉钉智能会议、腾讯文档智能助手。</p>
+                <p><b>可信度：</b><span class="status-tag done">高</span></p>
+                <p><b>风险边界：</b>公开资料无法验证真实企业转化效果。</p>
+                <p><b>对产品规划的启发：</b>优先验证会议后任务自动沉淀，而不是只做转写和摘要。</p>
+                <div class="tag-row"><span class="tag good">依据 4 条</span><span class="tag good">可信度 高</span><span class="tag warn">风险 1 项</span></div>
+                <div class="trace-actions"><button class="btn subtle" type="button" data-evidence-claim="C001">查看证据</button><button class="btn" data-page="quality">查看质检状态</button></div>
+              </article>
+              <article class="trace-card" style="--accent:#3157d5">
+                <h3>发现：生态入口会影响用户迁移成本，但不能直接复制大平台能力</h3>
+                <p><b>为什么重要：</b>大平台通过会议、文档、任务和组织通讯形成闭环，独立产品需要避开正面复制，寻找跨平台轻量化场景。</p>
+                <p><b>支撑证据：</b>竞品能力多与已有办公、文档、组织或知识库生态绑定。</p>
+                <p><b>涉及竞品：</b>飞书妙记、腾讯文档智能助手、钉钉智能会议、Notion AI。</p>
+                <p><b>可信度：</b><span class="status-tag done">中高</span></p>
+                <p><b>风险边界：</b>缺少真实用户迁移数据，不能直接判断留存效果。</p>
+                <p><b>对产品规划的启发：</b>将“多平台导出与轻量分享”作为 P1，而不是复制大平台组织生态。</p>
+                <div class="tag-row"><span class="tag good">依据 5 条</span><span class="tag warn">可信度 中</span><span class="tag warn">风险 1 项</span></div>
+                <div class="trace-actions"><button class="btn subtle" type="button" data-evidence-claim="C002">查看证据</button><button class="btn" data-page="comparing">查看机会点分析</button></div>
+              </article>
+              <article class="trace-card" style="--accent:#b46b08">
+                <h3>发现：价格策略只能作为公开线索，不能写绝对高低判断</h3>
+                <p><b>为什么重要：</b>价格口径不一致会直接扭曲商业模式判断，也容易让最终报告给出不可交付的强结论。</p>
+                <p><b>支撑证据：</b>部分来源按企业套件描述，部分来源按 AI 增值能力或席位订阅描述。</p>
+                <p><b>涉及竞品：</b>全部候选竞品。</p>
+                <p><b>可信度：</b><span class="status-tag review">中</span></p>
+                <p><b>风险边界：</b>不能直接写绝对价格高低。</p>
+                <p><b>对产品规划的启发：</b>正式 Roadmap 前应补充同口径套餐、席位和 AI 权益资料。</p>
+                <div class="tag-row"><span class="tag good">依据 4 条</span><span class="tag warn">可信度 中</span><span class="tag warn">风险 2 项</span></div>
+                <div class="trace-actions"><button class="btn subtle" type="button" data-evidence-claim="C003">查看证据</button><button class="btn" data-page="quality">查看质检建议</button></div>
+              </article>
+              <article class="trace-card" style="--accent:#7b4ce3">
+                <h3>发现：Notion AI 是知识沉淀参照，不应进入会议场景核心评分</h3>
+                <p><b>为什么重要：</b>它能启发长期知识库问答方向，但如果参与会议核心能力评分，会扭曲横向比较。</p>
+                <p><b>支撑证据：</b>Notion AI 公开资料更强调知识库问答、写作和工作区内容协作。</p>
+                <p><b>涉及竞品：</b>Notion AI。</p>
+                <p><b>可信度：</b><span class="status-tag done">高</span></p>
+                <p><b>风险边界：</b>只能作为跨品类参照，不作为直接对标对象。</p>
+                <p><b>对产品规划的启发：</b>知识库问答可作为 P2 方向，需等待会议数据沉淀后再验证。</p>
+                <div class="tag-row"><span class="tag good">依据 7 条</span><span class="tag good">可信度 高</span><span class="tag warn">风险 1 项</span></div>
+                <div class="trace-actions"><button class="btn subtle" type="button" data-evidence-claim="C008">查看证据</button><button class="btn" data-page="planning">查看竞品分类</button></div>
+              </article>
+            </div>
+
+            <h2>6.3 产品机会点优先级</h2>
+            <table class="matrix">
+              <thead><tr><th>机会点</th><th>对应痛点</th><th>竞品缺口</th><th>价值 / 难度 / 可信度</th><th>优先级</th><th>下一步验证与最小实验</th></tr></thead>
+              <tbody>
+                <tr><td><b>会议待办自动沉淀</b></td><td>责任人、截止时间和后续跟进分散在多个工具。</td><td>竞品具备摘要能力，但到任务系统的闭环仍可优化。</td><td>90 / 中 / 高</td><td>P0</td><td>访谈 5-8 个高频会议用户；做纪要到待办自动生成再人工确认的原型。</td></tr>
+                <tr><td><b>跨会议主题聚合</b></td><td>用户难以回看同一主题的历史决策。</td><td>直接会议工具在跨会议主题聚合上披露有限。</td><td>82 / 中 / 中</td><td>P1</td><td>用连续项目会议测试主题聚合准确率；生成主题时间线原型。</td></tr>
+                <tr><td><b>多平台导出与轻量化分享</b></td><td>会议结论需要流转到不同文档、IM 和任务系统。</td><td>大平台生态内连接强，跨平台轻量分享仍有空间。</td><td>76 / 低 / 中</td><td>P1</td><td>测试最常用导出目标；制作三步导出分享原型。</td></tr>
+                <tr><td><b>企业知识库问答</b></td><td>项目会议知识难以被新成员检索和复用。</td><td>Notion AI 有启发，但会议原生责任链需要重设。</td><td>70 / 高 / 中</td><td>P2</td><td>补充企业权限和知识库场景；用历史纪要搭建小型问答库。</td></tr>
+              </tbody>
+            </table>
+            ${renderOpportunityStrategySections()}
+
+            <h2>7. 风险与信息缺口</h2>
+            <table class="matrix">
+              <thead><tr><th>风险类型</th><th>影响范围</th><th>严重程度</th><th>建议处理方式</th></tr></thead>
+              <tbody>
+                <tr><td><b>来源不足</b></td><td>腾讯文档智能助手会议场景</td><td class="cell-mid">中</td><td>补充具体场景资料或降低字段可信度</td></tr>
+                <tr><td><b>价格口径冲突</b></td><td>全部竞品</td><td class="cell-miss">高</td><td>只写公开价格线索，不写绝对高低</td></tr>
+                <tr><td><b>用户反馈样本不足</b></td><td>用户评论和社交讨论</td><td class="cell-mid">中</td><td>只作为弱信号，不做定量满意度判断</td></tr>
+                <tr><td><b>近期动态缺失</b></td><td>版本能力变化</td><td class="cell-mid">中</td><td>正式交付前补充更新时间</td></tr>
+                <tr><td><b>跨品类比较风险</b></td><td>Notion AI</td><td class="cell-mid">中</td><td>标为参照竞品，降低核心评分权重</td></tr>
+                ${renderLocalRiskRows()}
+              </tbody>
+            </table>
+
+            <h2>8. 初步建议</h2>
+            ${renderStrategyRecommendations()}
+            <div class="subgrid">
+              <div class="mini-card"><b>短期建议</b><span>优先验证高价值、低到中等难度的流程闭环能力。</span></div>
+              <div class="mini-card"><b>中期建议</b><span>补充生态集成、团队协作和商业化验证。</span></div>
+              <div class="mini-card"><b>暂不建议</b><span>暂不基于弱资料做价格高低、市场份额或用户满意度排名。</span></div>
+              <div class="mini-card"><b>下一步验证</b><span>用用户访谈、真实试用任务和同口径价格资料补齐不确定性。</span></div>
+            </div>
+
+            <h2>9. 质检结果与附录</h2>
+            <h3>9.1 质检结果</h3>
+            <table class="matrix">
+              <tbody>
+                <tr><td><b>通过项</b></td><td>报告结构、核心发现、机会点、风险披露、证据入口。</td></tr>
+                <tr><td><b>被弱化的结论</b></td><td>价格高低判断、用户反馈强排序、跨品类能力比较。</td></tr>
+                <tr><td><b>保留的不确定性</b></td><td>价格口径、近期动态、用户样本、参照竞品边界。</td></tr>
+                <tr><td><b>回退建议</b></td><td>如需正式交付，优先回到信息采集 Agent 补充价格和近期动态资料。</td></tr>
+              </tbody>
+            </table>
+            <h2>9.2 被禁止进入最终报告的结论</h2>
+            ${renderForbiddenClaimsTable()}
+            ${renderMetricDictionary()}
+            ${renderFinalFeedbackRecords()}
+            ${staticReportClose}
+
+            <div class="toolbar">
+              <button class="btn" data-page="quality">返回质检结果</button>
+              <button class="btn" data-page="home">返回协作流程</button>
+              <button class="btn subtle" id="copyReport">复制报告</button>
+              <button class="btn primary" id="downloadReport">导出 Markdown</button>
+            </div>
+          </article>
+
+          <aside class="side-stack">
+            <div class="risk-card green">
+              <b>质检通过状态</b>
+              <p>有条件通过。风险边界已写入最终报告。</p>
+            </div>
+            <div class="panel">
+              <h2>报告组成</h2>
+              <div class="tag-row">
+                <span class="tag good">执行摘要</span>
+                <span class="tag good">分析目标与范围</span>
+                <span class="tag good">竞品概览</span>
+                <span class="tag good">对比矩阵</span>
+                <span class="tag good">核心发现</span>
+                <span class="tag good">产品机会点</span>
+                <span class="tag warn">风险与信息缺口</span>
+                <span class="tag good">初步建议</span>
+                <span class="tag good">质检结果</span>
+              </div>
+            </div>
+          </aside>
+        </div>
+      `;
+      final.dataset.report = forbiddenCheck.report;
+    }
+
+    function renderRemoteResultSection() {
+      if (!remoteState.result) return "";
+      const report = remoteState.result.final_report_markdown || "";
+      const quality = remoteState.result.quality_report || {};
+      const versionId = remoteState.result.current_version || remoteState.result.version_id || currentVersion();
+      const versionInfo = (remoteState.result.versions || []).find((item) => item.version_id === versionId) || {};
+      const appliedFeedback = (remoteState.result.feedback || []).filter((item) => item.version_id === versionId);
+      const pendingFeedback = (remoteState.result.feedback || []).filter((item) => !item.version_id);
+      return `
+        <section class="panel" style="margin-top:18px">
+          <h2>本次运行生成的最终报告</h2>
+          <p class="explain">以下内容来自本次运行产物。</p>
+          <div class="subgrid">
+            <div class="mini-card"><b>运行编号</b><span>${remoteState.result.run_id || remoteState.runId}</span></div>
+            <div class="mini-card"><b>当前版本</b><span>${versionId}</span></div>
+            <div class="mini-card"><b>重跑起点</b><span>${versionInfo.rerun_from ? agentName(versionInfo.rerun_from) : "首次运行"}</span></div>
+            <div class="mini-card"><b>质检评分</b><span>${quality.overall_score || 0}</span></div>
+            <div class="mini-card"><b>质检状态</b><span>${quality.passed ? "通过" : "未通过或待确认"}</span></div>
+            <div class="mini-card"><b>回退建议</b><span>${quality.rollback_target || "无"}</span></div>
+          </div>
+          <p class="explain"><b>本版本基于以下用户修改意见修订：</b>${appliedFeedback.length ? appliedFeedback.map((item) => `${item.feedback_id}：${item.message}`).join("；") : "无，本版本为初始运行或尚未应用反馈。"}</p>
+          ${pendingFeedback.length ? `<p class="explain"><b>尚未进入当前报告：</b>${pendingFeedback.map((item) => `${item.feedback_id}：${item.message}`).join("；")}</p>` : ""}
+          <div class="report-preview">${markdownToHtml(report)}</div>
+        </section>
+      `;
+    }
+
+    function renderAll() {
+      renderAgentChain();
+      renderPlanning();
+      renderCollecting();
+      renderStructuring();
+      renderComparing();
+      renderWriting();
+      renderQuality();
+      renderFinal();
+      updateTopStatus(document.querySelector(".page.active")?.id || "home");
+    }
+
+    function clearDemoTimers() {
+      runtime.timers.forEach((timer) => clearTimeout(timer));
+      runtime.timers = [];
+    }
+
+    function resetRuntime() {
+      clearDemoTimers();
+      if (remoteState.pollingTimer) {
+        clearInterval(remoteState.pollingTimer);
+        remoteState.pollingTimer = null;
+      }
+      runtime.running = false;
+      runtime.currentAgentId = null;
+      runtime.message = "运行状态：等待启动后端工作流";
+      runtime.quality = "质检状态：未进入质检";
+      runtime.progress = 0;
+      remoteState.runId = "";
+      remoteState.artifacts = {};
+      remoteState.result = null;
+      remoteState.latestError = "";
+      remoteState.currentVersion = "V1";
+      remoteState.versions = [];
+      remoteState.feedback = [];
+      remoteState.runMode = "idle";
+      agents.forEach((agent) => {
+        runtime.agents[agent.id] = {
+          status: agent.defaultStatus,
+          progress: agent.defaultProgress,
+          active: false,
+          risk: agent.id === "quality" ? "待质检" : "无",
+          enterable: agent.id === "planning"
+        };
+      });
+      renderAll();
+    }
+
+    function markAgent(agentId, changes) {
+      runtime.agents[agentId] = { ...runtime.agents[agentId], ...changes };
+      renderAll();
+    }
+
+    async function startDemoRun() {
+      try {
+        await startBackendRun();
+      } catch (error) {
+        remoteState.apiAvailable = false;
+        remoteState.latestError = error.message || String(error);
+        startFallbackSimulation();
+      }
+    }
+
+    async function startBackendRun() {
+      resetRuntime();
+      runtime.running = true;
+      runtime.message = "运行状态：正在请求后端启动多 Agent 工作流";
+      renderAll();
+      const task = buildRunPayload();
+      const response = await fetch(`${API_BASE}/api/runs`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(task)
+      });
+      if (!response.ok) {
+        throw new Error(`后端启动失败：${response.status}`);
+      }
+      const payload = await response.json();
+      remoteState.runId = payload.run_id;
+      remoteState.runMode = payload.demo_mode ? "demo" : "real";
+      runtime.message = payload.demo_mode
+        ? "运行状态：Demo mode 已启动，正在使用本地示例资料包"
+        : "运行状态：真实 API mode 已启动，正在调用外部数据源";
+      startStatusPolling();
+      await pollStatusOnce();
+    }
+
+    function buildRunPayload() {
+      const task = getTaskValues();
+      return {
+        industry: task.track,
+        target_companies: task.rivals.split(/[、,\n]/).map((item) => item.trim()).filter(Boolean).slice(0, 6),
+        dimensions: task.focus.split(/[、,\n]/).map((item) => item.trim()).filter(Boolean).slice(0, 10),
+        report_usage: task.purpose,
+        source_scope: task.sources.split(/[、,\n]/).map((item) => item.trim()).filter(Boolean)
+      };
+    }
+
+    function startStatusPolling() {
+      if (remoteState.pollingTimer) clearInterval(remoteState.pollingTimer);
+      remoteState.pollingTimer = setInterval(pollStatusOnce, 2000);
+    }
+
+    async function pollStatusOnce() {
+      if (!remoteState.runId) return;
+      const response = await fetch(`${API_BASE}/api/runs/${remoteState.runId}/status`);
+      if (!response.ok) throw new Error(`状态读取失败：${response.status}`);
+      const status = await response.json();
+      applyBackendStatus(status);
+      await preloadCompletedArtifacts(status);
+      if (status.status === "completed" || status.status === "failed") {
+        clearInterval(remoteState.pollingTimer);
+        remoteState.pollingTimer = null;
+        runtime.running = false;
+        if (status.status === "completed") {
+          await loadFinalResult();
+        }
+      }
+      renderAll();
+    }
+
+    function applyBackendStatus(status) {
+      runtime.progress = status.progress || 0;
+      remoteState.currentVersion = status.current_version || status.version_id || remoteState.currentVersion || "V1";
+      remoteState.versions = Array.isArray(status.versions) ? status.versions : remoteState.versions;
+      remoteState.feedback = Array.isArray(status.feedback) ? status.feedback : remoteState.feedback;
+      remoteState.runMode = status.demo_mode ? "demo" : "real";
+      runtime.message = status.demo_mode
+        ? `运行状态：${status.latest_log || "示例资料包正在运行"}`
+        : `运行状态：${status.latest_log || "外部数据源工作流正在运行"}`;
+      runtime.quality = status.current_agent === "quality" || status.agent_status?.quality === "completed"
+        ? `质检状态：${statusLabel(status.agent_status?.quality)}`
+        : "质检状态：未进入质检";
+      agents.forEach((agent) => {
+        const raw = status.agent_status?.[agent.id] || "waiting";
+        runtime.agents[agent.id] = {
+          ...runtime.agents[agent.id],
+          status: statusLabel(raw),
+          progress: raw === "completed" ? 100 : raw === "running" ? Math.max(20, runtime.progress) : runtime.agents[agent.id].progress,
+          active: status.current_agent === agent.id && raw === "running",
+          risk: raw === "failed" ? "失败" : raw === "rollback_needed" ? "需回退" : runtime.agents[agent.id].risk,
+          enterable: raw !== "waiting"
+        };
+      });
+    }
+
+    async function preloadCompletedArtifacts(status) {
+      const tasks = agents
+        .filter((agent) => status.agent_status?.[agent.id] === "completed" && !remoteState.artifacts[agent.id])
+        .map((agent) => loadAgentArtifact(agent.id));
+      await Promise.allSettled(tasks);
+    }
+
+    async function loadAgentArtifact(agentId) {
+      if (!remoteState.runId) return;
+      const response = await fetch(`${API_BASE}/api/runs/${remoteState.runId}/agent/${agentId}`);
+      if (response.ok) {
+        remoteState.artifacts[agentId] = await response.json();
+      }
+    }
+
+    async function loadFinalResult() {
+      if (!remoteState.runId) return;
+      const response = await fetch(`${API_BASE}/api/runs/${remoteState.runId}/result`);
+      if (response.ok) {
+        remoteState.result = await response.json();
+        remoteState.currentVersion = remoteState.result.current_version || remoteState.result.version_id || remoteState.currentVersion || "V1";
+        remoteState.versions = Array.isArray(remoteState.result.versions) ? remoteState.result.versions : remoteState.versions;
+        remoteState.feedback = Array.isArray(remoteState.result.feedback) ? remoteState.result.feedback : remoteState.feedback;
+      }
+    }
+
+    function loadExampleTask() {
+      Object.assign(taskState, defaultTask);
+      Object.entries(defaultTask).forEach(([key, value]) => {
+        const el = document.getElementById(key);
+        if (el) el.value = value;
+      });
+      runtime.message = "运行状态：已加载示例任务，点击开始分析即可运行";
+      updateTopStatus(document.querySelector(".page.active")?.id || "home");
+    }
+
+    async function submitFeedback(agentId) {
+      const typeEl = document.getElementById(`feedbackType-${agentId}`);
+      const messageEl = document.getElementById(`feedbackMessage-${agentId}`);
+      const statusEl = document.getElementById(`feedbackStatus-${agentId}`);
+      const feedbackType = typeEl?.value || "对某条结论提出反馈";
+      const message = (messageEl?.value || "").trim();
+      if (!message) {
+        if (statusEl) statusEl.textContent = "请先填写你想补充或修改的内容。";
+        return;
+      }
+      const rerunFrom = recommendRerunFrom(feedbackType, agentId);
+      let record;
+      if (remoteState.runId) {
+        try {
+          const response = await fetch(`${API_BASE}/api/runs/${remoteState.runId}/feedback`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ agent_id: agentId, feedback_type: feedbackType, message, rerun_from: rerunFrom })
+          });
+          if (!response.ok) throw new Error(`feedback failed ${response.status}`);
+          const payload = await response.json();
+          record = {
+            feedback_id: payload.feedback_id,
+            agent_id: agentId,
+            agent_name: agentName(agentId),
+            feedback_type: feedbackType,
+            message,
+            status: "recorded",
+            affected_stage: agentName(payload.rerun_from),
+            rerun_from: payload.rerun_from,
+            created_at: new Date().toLocaleString("zh-CN", { hour12: false })
+          };
+          remoteState.feedback = [...remoteState.feedback.filter((item) => item.feedback_id !== record.feedback_id), record];
+        } catch (error) {
+          record = addLocalFeedbackRecord(agentId, feedbackType, message);
+          record.status = "recorded";
+          record.message = `${message}（后端暂不可用，已先作为本地 demo 记录）`;
+        }
+      } else {
+        record = addLocalFeedbackRecord(agentId, feedbackType, message);
+      }
+      if (messageEl) messageEl.value = "";
+      refreshCurrentPage();
+      const refreshedStatus = document.getElementById(`feedbackStatus-${agentId}`);
+      if (refreshedStatus) {
+        refreshedStatus.innerHTML = `已记录修改意见 ${record.feedback_id || "本地记录"}。建议从「${agentName(record.rerun_from)}」重新运行。<div class="button-row"><button class="btn primary" type="button" data-rerun-feedback="${record.feedback_id || ""}" data-rerun-from="${record.rerun_from}" data-rerun-agent="${agentId}">从该阶段重新运行，生成下一版</button></div>`;
+      }
+    }
+
+    async function rerunFromFeedback(feedbackId, rerunFrom, agentId = "comparing") {
+      const statusEl = document.getElementById(`feedbackStatus-${agentId}`);
+      const nextVersionNumber = Number((currentVersion().match(/\d+/) || ["1"])[0]) + 1;
+      const fallbackVersion = `V${nextVersionNumber}`;
+      if (!remoteState.runId) {
+        localFeedbacks.forEach((item) => {
+          if (!feedbackId || item.feedback_id === feedbackId) {
+            item.status = "applied";
+            item.version_id = fallbackVersion;
+          }
+        });
+        remoteState.currentVersion = fallbackVersion;
+        runtime.progress = 100;
+        runtime.message = `运行状态：${fallbackVersion} 已完成。本地 demo 已模拟从 ${agentName(rerunFrom)} 重跑。`;
+        refreshCurrentPage();
+        return;
+      }
+      try {
+        if (statusEl) statusEl.textContent = `正在生成下一版：${agentName(rerunFrom)} → 后续 Agent → 最终报告`;
+        const response = await fetch(`${API_BASE}/api/runs/${remoteState.runId}/rerun`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ feedback_ids: feedbackId ? [feedbackId] : [], rerun_from: rerunFrom })
+        });
+        if (!response.ok) throw new Error(`rerun failed ${response.status}`);
+        const payload = await response.json();
+        remoteState.currentVersion = payload.version_id;
+        runtime.running = true;
+        runtime.message = `运行状态：正在生成 ${payload.version_id}：${agentName(rerunFrom)} → 后续 Agent → 最终报告`;
+        startStatusPolling();
+        await pollStatusOnce();
+        refreshCurrentPage();
+      } catch (error) {
+        if (statusEl) statusEl.textContent = `重跑启动失败：${error.message || error}`;
+      }
+    }
+
+    function startFallbackSimulation() {
+      const fallbackReason = remoteState.latestError;
+      resetRuntime();
+      runtime.running = true;
+      remoteState.runMode = "demo";
+      remoteState.latestError = fallbackReason;
+      runtime.message = `运行状态：Demo mode 已运行，后端不可用，已进入本地示例流程。原因：${fallbackReason}`;
+      const steps = [
+        ["planning", "执行中", 18, "运行状态：正在执行：任务规划 Agent", "无"],
+        ["planning", "已完成", 26, "运行状态：任务规划 Agent 已完成，正在交接给信息采集 Agent", "无"],
+        ["collecting", "执行中", 38, "运行状态：正在执行：信息采集 Agent", "公开信息不足"],
+        ["collecting", "已完成", 48, "运行状态：信息采集 Agent 已完成，正在交接给结构化处理 Agent", "公开信息不足"],
+        ["structuring", "执行中", 58, "运行状态：正在执行：结构化处理 Agent", "来源信息冲突"],
+        ["structuring", "已完成", 66, "运行状态：结构化处理 Agent 已完成，正在交接给对比分析 Agent", "来源信息冲突"],
+        ["comparing", "执行中", 74, "运行状态：正在执行：对比分析 Agent", "边界需说明"],
+        ["comparing", "已完成", 82, "运行状态：对比分析 Agent 已完成，正在交接给报告撰写 Agent", "边界需说明"],
+        ["writing", "执行中", 88, "运行状态：正在执行：报告撰写 Agent", "保留风险边界"],
+        ["writing", "已完成", 92, "运行状态：报告撰写 Agent 已完成，正在交接给质检审查 Agent", "保留风险边界"],
+        ["quality", "执行中", 96, "运行状态：正在执行：质检审查 Agent", "发现 2 个问题"],
+        ["quality", "需局部复核", 98, "运行状态：质检发现 2 个问题，建议局部回退", "需局部复核"],
+        ["quality", "有条件通过", 100, "运行状态：示例流程已完成，最终报告可查看", "有条件通过"]
+      ];
+      steps.forEach((step, index) => {
+        const timer = setTimeout(() => {
+          const [agentId, status, progress, message, risk] = step;
+          agents.forEach((agent) => {
+            runtime.agents[agent.id].active = agent.id === agentId && status === "执行中";
+            if (pageOrder.indexOf(agent.id) <= pageOrder.indexOf(agentId)) {
+              runtime.agents[agent.id].enterable = true;
+            }
+          });
+          runtime.currentAgentId = agentId;
+          runtime.progress = progress;
+          runtime.message = message;
+          runtime.quality = agentId === "quality" ? `质检状态：${status}` : runtime.quality;
+          markAgent(agentId, { status, progress, risk, enterable: true });
+          if (index === steps.length - 1) {
+            runtime.running = false;
+            runtime.agents[agentId].active = false;
+            runtime.message = "运行状态：本地示例流程已完成。启动 FastAPI 后可查看真实 output 和 logs。";
+            renderAll();
+          }
+        }, index * 650);
+        runtime.timers.push(timer);
+      });
+    }
+
+    function goTo(page) {
+      getTaskValues();
+      renderAll();
+      document.querySelectorAll(".page").forEach((el) => el.classList.toggle("active", el.id === page));
+      document.querySelectorAll(".nav-pill").forEach((el) => el.classList.toggle("active", el.dataset.page === page));
+      history.replaceState(null, "", `#${page}`);
+      updateTopStatus(page);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      if (remoteState.runId && agents.some((agent) => agent.id === page)) {
+        loadAgentArtifact(page).then(() => {
+          renderAll();
+          document.querySelectorAll(".page").forEach((el) => el.classList.toggle("active", el.id === page));
+        });
+      }
+      if (remoteState.runId && page === "final") {
+        loadFinalResult().then(() => {
+          renderAll();
+          document.querySelectorAll(".page").forEach((el) => el.classList.toggle("active", el.id === page));
+        });
+      }
+    }
+
+    document.addEventListener("click", (event) => {
+      const metricButton = event.target.closest("[data-metric-label]");
+      if (metricButton) {
+        event.preventDefault();
+        const label = metricButton.dataset.metricLabel;
+        openMetricDrawer(metricButton.dataset.metricAgent, label, metricButton.dataset.metricValue);
+        return;
+      }
+      const sourceLibraryButton = event.target.closest("[data-open-source-library]");
+      if (sourceLibraryButton) {
+        event.preventDefault();
+        const previous = drawerStack[drawerStack.length - 1];
+        if (currentDrawerState?.view === "sourceDetail" && previous?.view === "sourceLibrary") {
+          goBackDrawer();
+        } else {
+          openSourceLibrary();
+        }
+        return;
+      }
+      const sourceButton = event.target.closest("[data-source-id]");
+      if (sourceButton) {
+        event.preventDefault();
+        openSourceDetail(sourceButton.dataset.sourceId);
+        return;
+      }
+      const agentAssetButton = event.target.closest("[data-agent-asset]");
+      if (agentAssetButton) {
+        event.preventDefault();
+        openAgentAsset(agentAssetButton.dataset.agentAsset);
+        return;
+      }
+      const copyAssetButton = event.target.closest("[data-copy-asset]");
+      if (copyAssetButton) {
+        const text = document.getElementById("assetContent")?.textContent || "";
+        fallbackCopy(text, () => {
+          copyAssetButton.textContent = "已复制";
+          setTimeout(() => copyAssetButton.textContent = "复制交付物", 1200);
+        });
+        return;
+      }
+      const claimButton = event.target.closest("[data-evidence-claim]");
+      if (claimButton) {
+        event.preventDefault();
+        openClaimEvidence(claimButton.dataset.evidenceClaim);
+        return;
+      }
+      if (event.target.id === "drawerBack") {
+        event.preventDefault();
+        goBackDrawer();
+        return;
+      }
+      const clearSourceFilters = event.target.closest("[data-clear-source-filters]");
+      if (clearSourceFilters) {
+        event.preventDefault();
+        openSourceLibrary({ replaceCurrent: true });
+        return;
+      }
+      const drawerAction = event.target.closest("[data-drawer-action]");
+      if (drawerAction) {
+        event.preventDefault();
+        handleDrawerAction(drawerAction.dataset.drawerAction, drawerAction.dataset.actionContext || "");
+        return;
+      }
+      const sourceClaims = event.target.closest("[data-source-claims]");
+      if (sourceClaims) {
+        event.preventDefault();
+        const source = getSourceLibrary().find((item) => item.source_id === sourceClaims.dataset.sourceClaims);
+        const firstClaim = source?.supported_claims?.[0];
+        if (firstClaim) {
+          openClaimEvidence(firstClaim);
+        } else {
+          setDrawerFeedback("该来源当前只进入字段映射，未直接支撑关键结论。");
+        }
+        return;
+      }
+      const sameCompetitor = event.target.closest("[data-same-competitor]");
+      if (sameCompetitor) {
+        event.preventDefault();
+        openSourceLibrary({ competitor: sameCompetitor.dataset.sameCompetitor });
+        return;
+      }
+      if (event.target.id === "drawerClose" || event.target.id === "evidenceOverlay") {
+        closeDrawer();
+        return;
+      }
+      const pageButton = event.target.closest("[data-page]");
+      if (pageButton) {
+        event.preventDefault();
+        goTo(pageButton.dataset.page);
+        return;
+      }
+      if (event.target.id === "resetDemo") {
+        Object.assign(taskState, defaultTask);
+        Object.entries(defaultTask).forEach(([key, value]) => {
+          const el = document.getElementById(key);
+          if (el) el.value = value;
+        });
+        resetRuntime();
+      }
+      if (event.target.id === "loadExampleTask") {
+        loadExampleTask();
+      }
+      if (event.target.id === "runDemoMain" || event.target.id === "runDemoTop") {
+        startDemoRun();
+      }
+      const preset = event.target.closest("[data-feedback-preset]");
+      if (preset) {
+        const [agentId, message] = preset.dataset.feedbackPreset.split(":");
+        const type = /资料|链接|采集/.test(message) ? "补充资料链接" : /报告|质检/.test(message) ? "修改报告重点" : /维度/.test(message) ? "调整分析维度" : /竞品|范围|Notion/.test(message) ? "修改竞品范围" : "对某条结论提出反馈";
+        focusFeedbackPanel(agentId, type, message);
+      }
+      const feedbackSubmit = event.target.closest("[data-feedback-submit]");
+      if (feedbackSubmit) {
+        submitFeedback(feedbackSubmit.dataset.feedbackSubmit);
+      }
+      const rerunButton = event.target.closest("[data-rerun-feedback]");
+      if (rerunButton) {
+        rerunFromFeedback(rerunButton.dataset.rerunFeedback, rerunButton.dataset.rerunFrom || "comparing", rerunButton.dataset.rerunAgent || currentPageId());
+      }
+      if (event.target.id === "copyReport") {
+        const text = buildReportExportText();
+        const markCopied = () => {
+          event.target.textContent = "已复制";
+          setTimeout(() => event.target.textContent = "复制报告", 1200);
+        };
+        if (navigator.clipboard && window.isSecureContext) {
+          navigator.clipboard.writeText(text).then(markCopied).catch(() => fallbackCopy(text, markCopied));
+        } else {
+          fallbackCopy(text, markCopied);
+        }
+      }
+      if (event.target.id === "downloadReport") {
+        const text = buildReportExportText();
+        const blob = new Blob([text], { type: "text/markdown;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = exportFilename();
+        link.click();
+        URL.revokeObjectURL(url);
+      }
+    });
+
+    document.addEventListener("change", (event) => {
+      if (["filterCompetitor", "filterType", "filterCredibility", "filterUsed"].includes(event.target.id)) {
+        openSourceLibrary({
+          competitor: document.getElementById("filterCompetitor")?.value || "全部",
+          type: document.getElementById("filterType")?.value || "全部",
+          credibility: document.getElementById("filterCredibility")?.value || "全部",
+          used: document.getElementById("filterUsed")?.value || "全部",
+          replaceCurrent: true
+        });
+      }
+    });
+
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") closeDrawer();
+    });
+
+    renderAll();
+    const initialPage = location.hash.replace("#", "") || "home";
+    if (pageOrder.includes(initialPage)) {
+      goTo(initialPage);
+    }
+
+    function fallbackCopy(text, onDone) {
+      const area = document.createElement("textarea");
+      area.value = text;
+      area.setAttribute("readonly", "");
+      area.style.position = "fixed";
+      area.style.left = "-9999px";
+      document.body.appendChild(area);
+      area.select();
+      document.execCommand("copy");
+      document.body.removeChild(area);
+      onDone();
+    }
+  </script>
+</body>
+</html>
