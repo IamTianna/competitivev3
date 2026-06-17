@@ -1,0 +1,190 @@
+{
+  "agent": "comparing",
+  "status": "completed",
+  "competitor_classification": [
+    {
+      "competitor": "飞书妙记",
+      "type": "direct",
+      "reason": "会议记录、转写、摘要和内容沉淀能力直接对应本次赛道。",
+      "included_in_core_scoring": true
+    },
+    {
+      "competitor": "钉钉智能会议",
+      "type": "direct",
+      "reason": "会议到任务闭环能力与本次产品规划问题高度相关。",
+      "included_in_core_scoring": true
+    },
+    {
+      "competitor": "腾讯文档智能助手",
+      "type": "weak_direct",
+      "reason": "文档协作入口强，但会议场景资料不足，会议评分需要降权。",
+      "included_in_core_scoring": true
+    },
+    {
+      "competitor": "Notion AI",
+      "type": "reference",
+      "reason": "知识库与内容协作能力可提供长期知识沉淀启发，但不参与会议场景核心评分。",
+      "included_in_core_scoring": false
+    }
+  ],
+  "comparison_matrix": [
+    {"dimension": "功能能力", "飞书妙记": "会议转写与摘要成熟", "腾讯文档智能助手": "文档生成和整理突出", "钉钉智能会议": "会议到任务闭环突出", "Notion AI": "知识库问答突出"},
+    {"dimension": "价格策略", "飞书妙记": "企业套件口径", "腾讯文档智能助手": "公开口径不完整", "钉钉智能会议": "组织套件口径", "Notion AI": "席位和 AI 增值口径"},
+    {"dimension": "AI 能力", "飞书妙记": "会议内容理解", "腾讯文档智能助手": "文本生成和表格辅助", "钉钉智能会议": "行动项识别和协同跟进", "Notion AI": "知识问答和写作"},
+    {"dimension": "用户反馈", "飞书妙记": "关注准确率和沉淀效率", "腾讯文档智能助手": "关注入口连贯性", "钉钉智能会议": "关注组织连接", "Notion AI": "关注知识库体验"},
+    {"dimension": "商业模式", "飞书妙记": "办公套件驱动", "腾讯文档智能助手": "办公生态驱动", "钉钉智能会议": "企业协同驱动", "Notion AI": "订阅增值驱动"},
+    {"dimension": "生态集成", "飞书妙记": "飞书文档与会议生态", "腾讯文档智能助手": "腾讯文档协作生态", "钉钉智能会议": "钉钉组织协同生态", "Notion AI": "Notion 工作区生态"}
+  ],
+  "common_patterns": [
+    "会议摘要本身已经难以形成差异，竞争点正在转向摘要后的工作流连接。",
+    "生态入口和组织流程连接会影响用户迁移成本和长期使用黏性。",
+    "公开价格口径普遍不完全可比，需要保守表达。"
+  ],
+  "key_differences": [
+    "飞书妙记偏会议内容资产化。",
+    "钉钉智能会议偏组织流程闭环。",
+    "腾讯文档智能助手偏文档协作入口，会议场景需要降权。",
+    "Notion AI 偏知识库问答，不参与会议场景核心评分。"
+  ],
+  "evidence_chains": [
+    {
+      "claim_id": "C001",
+      "claim": "会议摘要本身已经难以形成差异，真正的竞争点正在转向摘要后的工作流连接。",
+      "source_ids": ["S001", "S002", "S007", "S008"],
+      "structured_fields": ["核心功能", "AI 能力", "协作闭环"],
+      "analysis_step": "横向比较会议转写、摘要、纪要和待办能力",
+      "confidence": "high",
+      "risk_boundary": "公开资料无法验证企业内部真实使用频率，需要用户访谈补充。",
+      "qc_status": "passed"
+    },
+    {
+      "claim_id": "C002",
+      "claim": "生态入口和组织流程连接会影响会议工具的长期使用黏性。",
+      "source_ids": ["S003", "S006", "S009", "S012", "S017"],
+      "structured_fields": ["生态集成", "近期动态", "商业模式"],
+      "analysis_step": "对比办公套件、组织协同和文档生态连接方式",
+      "confidence": "medium",
+      "risk_boundary": "缺少真实迁移和留存数据，不能直接推断用户留存提升。",
+      "qc_status": "passed"
+    },
+    {
+      "claim_id": "C003",
+      "claim": "价格策略只能作为公开线索，不能直接判断谁更贵或更便宜。",
+      "source_ids": ["S004", "S010", "S015", "S021"],
+      "structured_fields": ["价格模式", "商业模式"],
+      "analysis_step": "检查价格页和企业套件口径",
+      "confidence": "high",
+      "risk_boundary": "价格口径包含企业套件、席位订阅和 AI 增值能力，缺少同口径套餐。",
+      "qc_status": "revised"
+    },
+    {
+      "claim_id": "C004",
+      "claim": "公开评论可以提示用户痛点，但不能形成满意度强排序。",
+      "source_ids": ["S005", "S011", "S016", "S018", "S023", "S024"],
+      "structured_fields": ["用户反馈", "使用痛点"],
+      "analysis_step": "区分评论样本和可量化满意度证据",
+      "confidence": "medium",
+      "risk_boundary": "评论样本偏公开渠道，存在极端评价偏差。",
+      "qc_status": "passed"
+    },
+    {
+      "claim_id": "C005",
+      "claim": "会议后任务自动沉淀是最值得验证的 P0 机会。",
+      "source_ids": ["S001", "S007", "S008", "S012"],
+      "structured_fields": ["核心功能", "任务流转", "协作闭环"],
+      "analysis_step": "根据用户价值、竞品缺口、证据可信度和实现难度计算机会优先级",
+      "confidence": "high",
+      "risk_boundary": "需要真实会议样本验证待办识别准确率和用户保留意愿。",
+      "qc_status": "passed"
+    },
+    {
+      "claim_id": "C006",
+      "claim": "腾讯文档智能助手更适合作为文档协作入口参照，而不是会议闭环直接对标。",
+      "source_ids": ["S013", "S014", "S017"],
+      "structured_fields": ["产品定位", "核心功能", "生态集成"],
+      "analysis_step": "评估会议场景资料覆盖程度",
+      "confidence": "medium",
+      "risk_boundary": "当前会议场景资料不足，需补充具体会议功能资料后再提高权重。",
+      "qc_status": "passed"
+    },
+    {
+      "claim_id": "C007",
+      "claim": "腾讯文档智能助手会议场景资料不足，相关结论应降级为弱判断。",
+      "source_ids": ["S014", "S016", "S018"],
+      "structured_fields": ["信息缺口", "用户反馈"],
+      "analysis_step": "检查来源覆盖和会议场景字段缺口",
+      "confidence": "medium",
+      "risk_boundary": "不能据此判断其会议体验较弱，只能说明公开资料不足。",
+      "qc_status": "revised"
+    },
+    {
+      "claim_id": "C008",
+      "claim": "Notion AI 不应作为会议协作赛道直接竞品，而应作为知识沉淀能力的跨品类参照。",
+      "source_ids": ["S019", "S020", "S021", "S022", "S023", "S024", "S025"],
+      "structured_fields": ["产品定位", "核心功能", "跨品类边界"],
+      "analysis_step": "判断竞品分类和核心评分范围",
+      "confidence": "high",
+      "risk_boundary": "可启发知识库问答方向，但不能参与会议场景核心评分。",
+      "qc_status": "passed"
+    }
+  ],
+  "opportunity_points": [
+    {
+      "opportunity": "会议待办自动沉淀",
+      "pain_point": "会议纪要常被记录，但责任人、截止时间和后续跟进分散在多个工具中。",
+      "competitor_gap": "竞品普遍具备会议摘要能力，但会议结果到任务系统的闭环仍可进一步优化。",
+      "value_score": 90,
+      "difficulty": "medium",
+      "evidence_confidence": "high",
+      "priority": "P0",
+      "next_validation": "访谈 5-8 个高频会议用户，观察他们会后如何整理纪要和任务。",
+      "minimum_experiment": "做一个会议纪要到待办自动生成再人工确认的原型，验证用户是否愿意保留和编辑系统生成的任务。",
+      "source_ids": ["S001", "S007", "S008", "S012"]
+    },
+    {
+      "opportunity": "跨会议主题聚合与历史知识回溯",
+      "pain_point": "用户难以从多次会议中回看同一主题的历史决策和责任变化。",
+      "competitor_gap": "Notion AI 有知识库优势，但会议场景闭环不是其核心定位；直接会议工具在跨会议主题聚合上披露有限。",
+      "value_score": 82,
+      "difficulty": "medium",
+      "evidence_confidence": "medium",
+      "priority": "P1",
+      "next_validation": "选择 2-3 个连续项目会议，测试主题聚合准确率和用户查找效率。",
+      "minimum_experiment": "用 10 份会议纪要生成主题时间线，让用户判断是否减少查找成本。",
+      "source_ids": ["S002", "S020", "S022", "S025"]
+    },
+    {
+      "opportunity": "多平台导出与轻量化分享",
+      "pain_point": "会议结论常需要流转到不同文档、IM 和任务系统中，手工复制成本高。",
+      "competitor_gap": "大平台生态内连接强，但跨平台轻量分享仍有独立产品切入空间。",
+      "value_score": 76,
+      "difficulty": "low",
+      "evidence_confidence": "medium",
+      "priority": "P1",
+      "next_validation": "测试用户最常用的 2-3 个导出目标和分享格式。",
+      "minimum_experiment": "制作纪要导出到文档、任务和链接分享的三步原型，比较人工复制耗时。",
+      "source_ids": ["S006", "S012", "S017"]
+    },
+    {
+      "opportunity": "企业知识库问答",
+      "pain_point": "项目会议知识沉淀后难以被新成员快速检索和复用。",
+      "competitor_gap": "Notion AI 提供知识库启发，但会议原生信息结构和责任链需要重新设计。",
+      "value_score": 70,
+      "difficulty": "high",
+      "evidence_confidence": "medium",
+      "priority": "P2",
+      "next_validation": "补充企业知识库使用场景和权限要求，再进入 Roadmap。",
+      "minimum_experiment": "基于历史会议纪要搭建小型问答库，验证回答准确率和引用来源可追溯性。",
+      "source_ids": ["S019", "S020", "S023", "S025"]
+    }
+  ],
+  "analysis_risks": [
+    "Notion AI 与会议协作工具不完全同类，必须标为参照竞品。",
+    "价格口径不能直接比较，报告只写公开价格线索。",
+    "用户反馈样本偏公开评论，不能形成满意度强排序。"
+  ],
+  "handoff_to_next_agent": {
+    "next_agent": "writing",
+    "materials": ["多维度对比矩阵", "竞品分类", "证据链", "机会点评分", "分析风险"]
+  }
+}

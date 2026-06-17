@@ -1,0 +1,20 @@
+{
+  "agent": "writing",
+  "status": "completed",
+  "draft_report_path": "report_draft.md",
+  "report_sections": ["管理层摘要", "竞品分析主体", "证据与质检附录", "竞品分类", "来源库", "字段来源映射", "关键结论证据链", "机会点优先级", "质检结果"],
+  "evidence_chains": [
+    {
+      "claim": "会议内容资产化成为基础趋势",
+      "evidence": ["飞书妙记会议转写与摘要", "钉钉智能会议行动项识别"],
+      "source_links": ["https://example.com/feishu-minutes", "https://example.com/dingtalk-meeting-ai"],
+      "confidence": "medium",
+      "risk_boundary": "公开资料无法验证真实企业转化效果"
+    }
+  ],
+  "risk_disclosures": ["价格口径不完全可比", "用户评论样本不足", "跨品类参照需说明"],
+  "handoff_to_next_agent": {
+    "next_agent": "quality",
+    "materials": ["三层研究报告初稿", "关键发现", "机会点证据链", "来源库索引", "风险与信息缺口", "待质检结论"]
+  }
+}

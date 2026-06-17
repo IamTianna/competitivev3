@@ -1,0 +1,111 @@
+{
+  "agent": "quality",
+  "status": "completed",
+  "passed": true,
+  "overall_score": 86,
+  "issues": [
+    {
+      "severity": "major",
+      "category": "weak_evidence",
+      "description": "腾讯文档智能助手会议场景资料较少，不宜直接判断其会议体验强弱。",
+      "location": "核心发现",
+      "suggestion": "改为公开资料中会议场景信息较少，暂不宜直接判断用户体验强弱。",
+      "rollback_target": "collecting"
+    },
+    {
+      "severity": "minor",
+      "category": "field_conflict",
+      "description": "价格信息来自不同产品套件口径。",
+      "location": "风险与信息缺口",
+      "suggestion": "保留价格口径不可完全横比的说明。",
+      "rollback_target": "none"
+    }
+  ],
+  "rejected_claims": [
+    {
+      "original_claim": "腾讯文档智能助手用户体验较弱",
+      "reason": "缺少足够用户评论或评分支撑",
+      "revised_claim": "公开资料中会议场景信息较少，暂不宜直接判断用户体验强弱"
+    }
+  ],
+  "forbidden_claims": [
+    {
+      "original_claim": "腾讯文档智能助手用户体验较弱。",
+      "rejection_reason": "用户评论样本不足，且多为文档场景，不能推断会议场景体验。",
+      "revised_expression": "公开资料中会议场景反馈较少，暂不判断用户体验强弱。",
+      "related_source_or_field": "应用评论 / 用户反馈字段",
+      "final_report_status": "以修正后表达进入"
+    },
+    {
+      "original_claim": "Notion AI 会议能力不足。",
+      "rejection_reason": "Notion AI 不是会议工具，不能按会议能力评价。",
+      "revised_expression": "Notion AI 仅作为知识沉淀参照，不参与会议能力评分。",
+      "related_source_or_field": "产品定位 / 跨品类边界字段",
+      "final_report_status": "以风险边界形式进入"
+    },
+    {
+      "original_claim": "钉钉价格更优。",
+      "rejection_reason": "价格口径不一致，公开信息无法统一套餐、席位和 AI 权益范围。",
+      "revised_expression": "公开价格线索不完全可比，需要进一步确认。",
+      "related_source_or_field": "价格页 / 商业模式字段",
+      "final_report_status": "以信息缺口形式进入"
+    }
+  ],
+  "quality_audit": [
+    {
+      "check_item": "来源完整性",
+      "status": "passed",
+      "severity": "minor",
+      "issue": "主要竞品均有官网、产品页或帮助文档支撑，但腾讯文档会议场景资料不足。",
+      "suggestion": "将腾讯文档会议场景结论降级为弱判断。",
+      "related_claims": ["C006", "C007"],
+      "rollback_target": "collecting"
+    },
+    {
+      "check_item": "字段一致性",
+      "status": "warning",
+      "severity": "major",
+      "issue": "价格字段存在企业套件、席位订阅和 AI 增值能力三种口径。",
+      "suggestion": "最终报告只写公开价格线索，不写绝对价格高低。",
+      "related_claims": ["C003"],
+      "rollback_target": "structuring"
+    },
+    {
+      "check_item": "结论支撑",
+      "status": "passed",
+      "severity": "minor",
+      "issue": "关键结论均可回溯到来源库和结构化字段。",
+      "suggestion": "保留每条关键发现的查看证据入口。",
+      "related_claims": ["C001", "C002", "C005", "C008"],
+      "rollback_target": "none"
+    },
+    {
+      "check_item": "风险披露",
+      "status": "passed",
+      "severity": "minor",
+      "issue": "跨品类比较、价格口径、用户样本偏差均已披露。",
+      "suggestion": "最终报告中继续保留风险边界。",
+      "related_claims": ["C003", "C004", "C008"],
+      "rollback_target": "none"
+    },
+    {
+      "check_item": "强结论驳回",
+      "status": "warning",
+      "severity": "major",
+      "issue": "“腾讯文档智能助手用户体验较弱”缺少足够评论和评分支撑。",
+      "suggestion": "改为“公开资料中会议场景信息较少，暂不宜直接判断用户体验强弱”。",
+      "related_claims": ["C007"],
+      "rollback_target": "collecting"
+    }
+  ],
+  "score_breakdown": {
+    "source_integrity": 84,
+    "field_consistency": 82,
+    "claim_support": 88,
+    "risk_disclosure": 90,
+    "calculation": "质检总分 = 来源完整性 30% + 字段一致性 25% + 结论支撑 30% + 风险披露 15%。"
+  },
+  "rollback_needed": false,
+  "rollback_target": "",
+  "final_report_path": "competitive_report_final.md"
+}

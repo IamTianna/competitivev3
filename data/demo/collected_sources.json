@@ -1,0 +1,440 @@
+{
+  "agent": "collecting",
+  "status": "completed",
+  "source_summary": {
+    "total_sources": 25,
+    "average_coverage": "85%",
+    "official_ratio": "44%",
+    "low_credibility_count": 3,
+    "information_gap_count": 5,
+    "calculation_notes": {
+      "average_coverage": "来源覆盖率 = 已覆盖来源类型数 / 目标来源类型数。目标来源类型包括官网、产品页、价格页、帮助文档、更新日志、媒体报道、应用评论、社交讨论。",
+      "official_ratio": "官方来源占比 = 官网、产品页、价格页、帮助文档、更新日志等官方或半官方来源数量 / 全部来源数量。",
+      "low_credibility_count": "低可信来源数量 = 可信度为低的应用评论、社交讨论或二手解读来源数量。",
+      "information_gap_count": "信息缺口数量 = 采集阶段发现但暂未获得稳定来源支撑的字段或结论数量。"
+    }
+  },
+  "competitor_classification": [
+    {
+      "competitor": "飞书妙记",
+      "type": "direct",
+      "reason": "会议记录、转写、摘要和内容沉淀能力直接对应本次赛道。",
+      "included_in_core_scoring": true
+    },
+    {
+      "competitor": "钉钉智能会议",
+      "type": "direct",
+      "reason": "会议到任务闭环与本次分析目标高度相关。",
+      "included_in_core_scoring": true
+    },
+    {
+      "competitor": "腾讯文档智能助手",
+      "type": "weak_direct",
+      "reason": "文档协作能力强，但会议场景公开资料不足，需要降低会议场景权重。",
+      "included_in_core_scoring": true
+    },
+    {
+      "competitor": "Notion AI",
+      "type": "reference",
+      "reason": "偏知识库与内容协作，不参与会议场景核心评分，只作为知识沉淀参照。",
+      "included_in_core_scoring": false
+    }
+  ],
+  "source_library": [
+    {
+      "source_id": "S001",
+      "competitor": "飞书妙记",
+      "title": "飞书妙记官网产品页",
+      "url": "https://example.com/feishu-minutes",
+      "source_type": "产品页",
+      "retrieved_at": "2026-06-15 10:20",
+      "excerpt": "页面介绍会议录音转写、智能纪要、重点内容整理和会议资料沉淀能力。",
+      "supported_fields": ["产品定位", "核心功能", "AI 能力", "核心场景"],
+      "credibility": "高",
+      "used_in_report": true,
+      "supported_claims": ["C001", "C002"]
+    },
+    {
+      "source_id": "S002",
+      "competitor": "飞书妙记",
+      "title": "飞书妙记帮助文档",
+      "url": "https://example.com/feishu-minutes-help",
+      "source_type": "帮助文档",
+      "retrieved_at": "2026-06-15 10:27",
+      "excerpt": "帮助文档说明会议转写、章节摘要、关键词提取和分享协作方式。",
+      "supported_fields": ["核心功能", "使用场景", "AI 能力"],
+      "credibility": "高",
+      "used_in_report": true,
+      "supported_claims": ["C001", "C004"]
+    },
+    {
+      "source_id": "S003",
+      "competitor": "飞书妙记",
+      "title": "飞书产品更新日志",
+      "url": "https://example.com/feishu-release-notes",
+      "source_type": "更新日志",
+      "retrieved_at": "2026-06-15 10:34",
+      "excerpt": "更新日志显示会议内容理解和协作沉淀能力持续增强。",
+      "supported_fields": ["近期动态", "AI 能力"],
+      "credibility": "高",
+      "used_in_report": true,
+      "supported_claims": ["C002"]
+    },
+    {
+      "source_id": "S004",
+      "competitor": "飞书妙记",
+      "title": "飞书企业套件价格线索",
+      "url": "https://example.com/feishu-pricing",
+      "source_type": "价格页",
+      "retrieved_at": "2026-06-15 10:41",
+      "excerpt": "公开价格页面以企业套件口径描述，未单独披露所有 AI 会议能力价格。",
+      "supported_fields": ["价格模式", "商业模式"],
+      "credibility": "中",
+      "used_in_report": true,
+      "supported_claims": ["C003"]
+    },
+    {
+      "source_id": "S005",
+      "competitor": "飞书妙记",
+      "title": "飞书妙记用户评论样本",
+      "url": "https://example.com/feishu-reviews",
+      "source_type": "应用评论",
+      "retrieved_at": "2026-06-15 10:48",
+      "excerpt": "评论样本集中提到转写准确率、纪要整理效率和多人会议识别问题。",
+      "supported_fields": ["用户反馈", "使用痛点"],
+      "credibility": "中",
+      "used_in_report": true,
+      "supported_claims": ["C004"]
+    },
+    {
+      "source_id": "S006",
+      "competitor": "飞书妙记",
+      "title": "飞书妙记媒体评测",
+      "url": "https://example.com/feishu-media-review",
+      "source_type": "媒体报道",
+      "retrieved_at": "2026-06-15 10:55",
+      "excerpt": "媒体报道将其定位为会议内容资产化工具，强调与协作文档连接。",
+      "supported_fields": ["产品定位", "生态集成"],
+      "credibility": "中",
+      "used_in_report": true,
+      "supported_claims": ["C002"]
+    },
+    {
+      "source_id": "S007",
+      "competitor": "钉钉智能会议",
+      "title": "钉钉智能会议官网介绍",
+      "url": "https://example.com/dingtalk-meeting-ai",
+      "source_type": "官网",
+      "retrieved_at": "2026-06-15 11:02",
+      "excerpt": "页面介绍智能纪要、会议待办、任务同步和组织协作能力。",
+      "supported_fields": ["产品定位", "核心功能", "协作闭环"],
+      "credibility": "高",
+      "used_in_report": true,
+      "supported_claims": ["C001", "C002"]
+    },
+    {
+      "source_id": "S008",
+      "competitor": "钉钉智能会议",
+      "title": "钉钉智能会议帮助文档",
+      "url": "https://example.com/dingtalk-meeting-help",
+      "source_type": "帮助文档",
+      "retrieved_at": "2026-06-15 11:13",
+      "excerpt": "文档说明会议纪要、待办识别、协同跟进和任务流转相关能力。",
+      "supported_fields": ["核心功能", "AI 能力", "任务流转"],
+      "credibility": "高",
+      "used_in_report": true,
+      "supported_claims": ["C001", "C005"]
+    },
+    {
+      "source_id": "S009",
+      "competitor": "钉钉智能会议",
+      "title": "钉钉产品更新日志",
+      "url": "https://example.com/dingtalk-release-notes",
+      "source_type": "更新日志",
+      "retrieved_at": "2026-06-15 11:18",
+      "excerpt": "更新日志显示智能会议与组织协同流程的连接持续增强。",
+      "supported_fields": ["近期动态", "生态集成"],
+      "credibility": "高",
+      "used_in_report": true,
+      "supported_claims": ["C002"]
+    },
+    {
+      "source_id": "S010",
+      "competitor": "钉钉智能会议",
+      "title": "钉钉企业版本价格说明",
+      "url": "https://example.com/dingtalk-pricing",
+      "source_type": "价格页",
+      "retrieved_at": "2026-06-15 11:24",
+      "excerpt": "价格信息按组织协作套件描述，会议 AI 能力边界需要结合版本确认。",
+      "supported_fields": ["价格模式", "商业模式"],
+      "credibility": "中",
+      "used_in_report": true,
+      "supported_claims": ["C003"]
+    },
+    {
+      "source_id": "S011",
+      "competitor": "钉钉智能会议",
+      "title": "钉钉智能会议应用评论",
+      "url": "https://example.com/dingtalk-reviews",
+      "source_type": "应用评论",
+      "retrieved_at": "2026-06-15 11:31",
+      "excerpt": "评论样本提到会议纪要便利性，也提到复杂组织权限下的学习成本。",
+      "supported_fields": ["用户反馈", "使用痛点"],
+      "credibility": "中",
+      "used_in_report": true,
+      "supported_claims": ["C004"]
+    },
+    {
+      "source_id": "S012",
+      "competitor": "钉钉智能会议",
+      "title": "钉钉智能会议媒体报道",
+      "url": "https://example.com/dingtalk-media",
+      "source_type": "媒体报道",
+      "retrieved_at": "2026-06-15 11:38",
+      "excerpt": "报道强调钉钉智能会议与组织流程、项目协作和任务分发的连接。",
+      "supported_fields": ["产品定位", "生态集成"],
+      "credibility": "中",
+      "used_in_report": true,
+      "supported_claims": ["C002", "C005"]
+    },
+    {
+      "source_id": "S013",
+      "competitor": "腾讯文档智能助手",
+      "title": "腾讯文档智能助手产品页",
+      "url": "https://example.com/tencent-docs-ai",
+      "source_type": "产品页",
+      "retrieved_at": "2026-06-15 11:45",
+      "excerpt": "页面强调文档生成、总结、改写、表格辅助和在线协作能力。",
+      "supported_fields": ["产品定位", "核心功能", "AI 能力"],
+      "credibility": "高",
+      "used_in_report": true,
+      "supported_claims": ["C006"]
+    },
+    {
+      "source_id": "S014",
+      "competitor": "腾讯文档智能助手",
+      "title": "腾讯文档帮助中心",
+      "url": "https://example.com/tencent-docs-help",
+      "source_type": "帮助文档",
+      "retrieved_at": "2026-06-15 11:51",
+      "excerpt": "帮助中心更多说明文档协作与内容生成，会议场景资料较少。",
+      "supported_fields": ["核心功能", "信息缺口"],
+      "credibility": "高",
+      "used_in_report": true,
+      "supported_claims": ["C006", "C007"]
+    },
+    {
+      "source_id": "S015",
+      "competitor": "腾讯文档智能助手",
+      "title": "腾讯文档价格公开信息",
+      "url": "https://example.com/tencent-docs-pricing",
+      "source_type": "价格页",
+      "retrieved_at": "2026-06-15 11:58",
+      "excerpt": "公开价格口径未充分拆分 AI 助手与会议相关能力。",
+      "supported_fields": ["价格模式"],
+      "credibility": "中",
+      "used_in_report": true,
+      "supported_claims": ["C003"]
+    },
+    {
+      "source_id": "S016",
+      "competitor": "腾讯文档智能助手",
+      "title": "腾讯文档公开讨论样本",
+      "url": "https://example.com/tencent-docs-discussion",
+      "source_type": "社交讨论",
+      "retrieved_at": "2026-06-15 12:06",
+      "excerpt": "公开讨论更多围绕文档协作、AI 写作和表格辅助，会议闭环讨论较少。",
+      "supported_fields": ["用户反馈", "信息缺口"],
+      "credibility": "低",
+      "used_in_report": false,
+      "supported_claims": ["C007"]
+    },
+    {
+      "source_id": "S017",
+      "competitor": "腾讯文档智能助手",
+      "title": "腾讯文档媒体报道",
+      "url": "https://example.com/tencent-docs-media",
+      "source_type": "媒体报道",
+      "retrieved_at": "2026-06-15 12:12",
+      "excerpt": "报道强调腾讯文档在办公协作生态中的入口价值。",
+      "supported_fields": ["生态集成", "商业模式"],
+      "credibility": "中",
+      "used_in_report": true,
+      "supported_claims": ["C006"]
+    },
+    {
+      "source_id": "S018",
+      "competitor": "腾讯文档智能助手",
+      "title": "腾讯文档应用评论样本",
+      "url": "https://example.com/tencent-docs-reviews",
+      "source_type": "应用评论",
+      "retrieved_at": "2026-06-15 12:19",
+      "excerpt": "评论样本关注协作入口、文档稳定性和 AI 辅助体验。",
+      "supported_fields": ["用户反馈"],
+      "credibility": "低",
+      "used_in_report": false,
+      "supported_claims": ["C004"]
+    },
+    {
+      "source_id": "S019",
+      "competitor": "Notion AI",
+      "title": "Notion AI 产品页",
+      "url": "https://example.com/notion-ai",
+      "source_type": "产品页",
+      "retrieved_at": "2026-06-15 12:26",
+      "excerpt": "产品页强调写作、总结、知识问答和工作区内容协作。",
+      "supported_fields": ["产品定位", "核心功能", "AI 能力"],
+      "credibility": "高",
+      "used_in_report": true,
+      "supported_claims": ["C008"]
+    },
+    {
+      "source_id": "S020",
+      "competitor": "Notion AI",
+      "title": "Notion AI 帮助文档",
+      "url": "https://example.com/notion-ai-help",
+      "source_type": "帮助文档",
+      "retrieved_at": "2026-06-15 12:34",
+      "excerpt": "帮助文档说明知识库问答、内容生成和页面内 AI 操作。",
+      "supported_fields": ["核心功能", "使用场景", "AI 能力"],
+      "credibility": "高",
+      "used_in_report": true,
+      "supported_claims": ["C008"]
+    },
+    {
+      "source_id": "S021",
+      "competitor": "Notion AI",
+      "title": "Notion AI 价格页",
+      "url": "https://example.com/notion-ai-pricing",
+      "source_type": "价格页",
+      "retrieved_at": "2026-06-15 12:40",
+      "excerpt": "价格页以订阅席位和 AI 附加能力描述，与企业会议套件口径不同。",
+      "supported_fields": ["价格模式", "商业模式"],
+      "credibility": "高",
+      "used_in_report": true,
+      "supported_claims": ["C003", "C008"]
+    },
+    {
+      "source_id": "S022",
+      "competitor": "Notion AI",
+      "title": "Notion AI 更新日志",
+      "url": "https://example.com/notion-ai-release",
+      "source_type": "更新日志",
+      "retrieved_at": "2026-06-15 12:48",
+      "excerpt": "更新日志显示工作区 AI 和知识库问答能力持续演进。",
+      "supported_fields": ["近期动态", "AI 能力"],
+      "credibility": "中",
+      "used_in_report": true,
+      "supported_claims": ["C008"]
+    },
+    {
+      "source_id": "S023",
+      "competitor": "Notion AI",
+      "title": "Notion AI 用户反馈样本",
+      "url": "https://example.com/notion-ai-reviews",
+      "source_type": "应用评论",
+      "retrieved_at": "2026-06-15 12:56",
+      "excerpt": "评论样本集中在知识库问答、写作辅助和英文生态体验。",
+      "supported_fields": ["用户反馈"],
+      "credibility": "中",
+      "used_in_report": true,
+      "supported_claims": ["C008"]
+    },
+    {
+      "source_id": "S024",
+      "competitor": "Notion AI",
+      "title": "Notion AI 社交讨论样本",
+      "url": "https://example.com/notion-ai-discussion",
+      "source_type": "社交讨论",
+      "retrieved_at": "2026-06-15 13:03",
+      "excerpt": "讨论样本对知识库问答评价较多，会议协作直接案例较少。",
+      "supported_fields": ["用户反馈", "信息缺口"],
+      "credibility": "低",
+      "used_in_report": false,
+      "supported_claims": ["C008"]
+    },
+    {
+      "source_id": "S025",
+      "competitor": "Notion AI",
+      "title": "Notion AI 媒体报道",
+      "url": "https://example.com/notion-ai-media",
+      "source_type": "媒体报道",
+      "retrieved_at": "2026-06-15 13:10",
+      "excerpt": "报道将 Notion AI 描述为知识工作区 AI，而非会议协作工具。",
+      "supported_fields": ["产品定位", "跨品类边界"],
+      "credibility": "中",
+      "used_in_report": true,
+      "supported_claims": ["C008"]
+    }
+  ],
+  "competitors": [
+    {
+      "name": "飞书妙记",
+      "source_packets": [
+        {
+          "title": "飞书妙记产品页",
+          "url": "https://example.com/feishu-minutes",
+          "source_type": "official_site",
+          "retrieved_at": "2026-06-15T10:20:00",
+          "excerpt": "公开资料显示其强调会议转写、智能摘要和内容沉淀。",
+          "credibility": "high",
+          "fields_supported": ["core_features", "ai_capabilities", "use_cases"]
+        }
+      ],
+      "missing_information": ["公开价格口径需要结合企业版本确认"],
+      "source_coverage_score": 88
+    },
+    {
+      "name": "腾讯文档智能助手",
+      "source_packets": [
+        {
+          "title": "腾讯文档智能助手介绍",
+          "url": "https://example.com/tencent-docs-ai",
+          "source_type": "official_site",
+          "retrieved_at": "2026-06-15T11:45:00",
+          "excerpt": "公开资料更强调文档生成、总结、改写和协作编辑。",
+          "credibility": "high",
+          "fields_supported": ["product_positioning", "core_features", "ai_capabilities"]
+        }
+      ],
+      "missing_information": ["会议场景直接资料较少", "用户评论样本不足"],
+      "source_coverage_score": 76
+    },
+    {
+      "name": "钉钉智能会议",
+      "source_packets": [
+        {
+          "title": "钉钉智能会议公开介绍",
+          "url": "https://example.com/dingtalk-meeting-ai",
+          "source_type": "official_site",
+          "retrieved_at": "2026-06-15T11:02:00",
+          "excerpt": "公开资料显示其强调会议纪要、行动项识别和组织流程连接。",
+          "credibility": "high",
+          "fields_supported": ["core_features", "ai_capabilities", "business_model"]
+        }
+      ],
+      "missing_information": ["不同企业版本能力边界需要核对"],
+      "source_coverage_score": 82
+    },
+    {
+      "name": "Notion AI",
+      "source_packets": [
+        {
+          "title": "Notion AI 产品说明",
+          "url": "https://example.com/notion-ai",
+          "source_type": "official_site",
+          "retrieved_at": "2026-06-15T12:26:00",
+          "excerpt": "公开资料显示其强调写作、总结、问答和知识库协作。",
+          "credibility": "high",
+          "fields_supported": ["product_positioning", "ai_capabilities", "pricing_model"]
+        }
+      ],
+      "missing_information": ["中文会议协作场景案例有限"],
+      "source_coverage_score": 92
+    }
+  ],
+  "handoff_to_next_agent": {
+    "next_agent": "structuring",
+    "materials": ["来源库", "来源类型分布", "资料摘录", "信息缺口", "来源可信度标记"]
+  }
+}
